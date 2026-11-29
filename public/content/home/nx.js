@@ -390,6 +390,7 @@
   let lenis = null;
   if (window.Lenis) {
     lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.95 });
+    window.nxLenis = lenis;   // the store pauses it while its cart drawer / quick view is open (content/store/nx-store.js)
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);

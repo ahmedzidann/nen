@@ -8658,6 +8658,24 @@ span {
     }
 }
 
+/* RTL: the strip sits at the right in RTL, so the LTR rule above moved the text off-screen after ~10s and the
+   marquee stayed empty for the rest of the 80s loop. Start the text off-screen on the left and move it right. */
+[dir="rtl"] .marquee-content {
+    padding-left: 0;
+    padding-right: 100%;
+    animation-name: marquee-rtl;
+}
+
+@keyframes marquee-rtl {
+    0% {
+        transform: translateX(0%);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
+}
+
 /* -------------------------------- */
 /* Swiper ltr*/
 .our-teams {

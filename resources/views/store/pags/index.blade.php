@@ -1,872 +1,288 @@
-@extends('store.master')
-@section('content')
-    <!--start page content-->
-    <div class="page-content">
+{{--
+ | Store home (/store). From the dashboard: the store slider, the product categories and their active products, and the
+ | latest blogs. Static (EN + AR), replacing the template's placeholders under the same section titles: Our Courses,
+ | What We Offer, Our Brands (NEN Group companies) and Get the Latest Updates.
+--}}
+@extends('store.layout')
 
-        <!--start carousel-->
-        <section class="slider-section">
-            <div id="carouselExampleCaptions" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-indicators">
-                    @foreach ($storeSliders as $key => $slider)
-                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{$key}}" class="@if($loop->first)  active @endif"
-                        aria-current="true"></button>
-                        @endforeach
-                    <!-- <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="3"></button>
-              <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="4"></button> -->
-                </div>
-                <div class="carousel-inner">
-                    @foreach ($storeSliders as $slider)
-                    <div class="carousel-item @if($loop->first)  active @endif bg-primary">
-                        <div class="row d-flex align-items-center padding_slide">
-                            <div class="col d-none d-lg-flex justify-content-center">
-                                <div class="">
-                                    <!-- <h3 class="h3 fw-light text-white fw-bold">New Arrival</h3> -->
-                                    <h1 class="h1 text-white fw-bold">{{$slider->title}}</h1>
-                                    <p class="text-white fw-bold">{{$slider->mini_desc}}</p>
-                                    <div class=""><a class="btn btn-dark btn-ecomm" href="shop-grid.html">Shop
-                                            Now</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col">
-                                <img src="{{ asset('storage') }}/{{$slider->image}}"
-                                    class="img-fluid img_w" alt="...">
-                            </div>
+@php
+    $t = fn ($en, $ar) => app()->getLocale() === 'ar' ? $ar : $en;
+    $n = 0;
+    $nxsSlides = $storeSliders->filter(fn ($s) => $s->image)->values();
+    $nxsWithProducts = $productCategories->filter(fn ($c) => $c->products->count())->values();
+    // Featured Categories: the dashboard's "featured" ones, or every category while none is marked
+    $nxsFeatured = $productCategories->where('is_featured', 1)->values();
+    if ($nxsFeatured->isEmpty()) $nxsFeatured = $productCategories->values();
+    // Latest Products tabs: the categories marked "show in main" that have products, or every category with products
+    $nxsTabs = $nxsWithProducts->where('show_in_main', 1)->values();
+    if ($nxsTabs->isEmpty()) $nxsTabs = $nxsWithProducts;
+    // Trending Products: the newest active product
+    $nxsSpot = $productCategories->flatMap(fn ($c) => $c->products->map(fn ($p) => [$p, $c]))->sortByDesc(fn ($pc) => $pc[0]->created_at)->first();
+    $nxsBlogs = \App\Models\Blog::with('categories')->where('show_in_home', true)->latest()->limit(3)->get();
+    if ($nxsBlogs->isEmpty()) $nxsBlogs = \App\Models\Blog::with('categories')->latest()->limit(3)->get();
+    $nxsEn = fn ($c) => mb_strtolower($c->getTranslation('title', 'en') . ' ' . $c->getTranslation('title', 'ar'));
+
+    // Our Courses: the course tracks the store was set up for (the template's "Our Courses" titles). A track links to
+    // its dashboard category when one matches its keywords; otherwise it is an info card.
+    $nxsCourses = [
+        ['code', ['Programming', 'البرمجة'], ['Coding foundations and modern languages, from the first lines of code to real projects.', 'أساسيات البرمجة واللغات الحديثة، من أول سطر برمجي إلى مشاريع حقيقية.'], ['program', 'برمج', 'coding']],
+        ['cart', ['E-commerce', 'التجارة الإلكترونية'], ['Plan, build and run an online store: products, payments, delivery and customer service.', 'خطّط لمتجرك الإلكتروني وأنشئه وأدِره: المنتجات والدفع والتوصيل وخدمة العملاء.'], ['commerce', 'تجارة']],
+        ['chip', ['Artificial Intelligence', 'الذكاء الاصطناعي'], ['How AI works and how to put it to use in your studies and your work.', 'كيف يعمل الذكاء الاصطناعي وكيف تستخدمه في دراستك وعملك.'], ['intelligence', 'ذكاء']],
+        ['lang', ['English', 'اللغة الإنجليزية'], ['Everyday and professional English, from conversation to business writing.', 'الإنجليزية اليومية والمهنية، من المحادثة إلى الكتابة في بيئة العمل.'], ['english', 'إنجليزي', 'انجليزي']],
+        ['palette', ['Graphic Design', 'التصميم الجرافيكي'], ['Design principles, colour and typography for print and screen.', 'مبادئ التصميم والألوان والخطوط للمطبوعات والشاشات.'], ['graphic', 'جرافيك']],
+        ['megaphone', ['Digital Marketing', 'التسويق الإلكتروني'], ['Social media, content and campaigns that reach the right audience.', 'وسائل التواصل والمحتوى والحملات التي تصل إلى الجمهور المناسب.'], ['marketing', 'تسويق']],
+        ['layout', ['Canva', 'كانفا'], ['Create posts, presentations and documents quickly with Canva.', 'صمّم المنشورات والعروض التقديمية والمستندات بسرعة باستخدام كانفا.'], ['canva', 'كانفا']],
+        ['play', ['Motion Graphics', 'الموشن جرافيك'], ['Animate text, shapes and video for social media and presentations.', 'حرّك النصوص والأشكال والفيديو لوسائل التواصل والعروض التقديمية.'], ['motion', 'موشن']],
+    ];
+    $nxsTrackCat = fn ($keys) => $productCategories->first(fn ($c) => collect($keys)->contains(fn ($k) => str_contains($nxsEn($c), $k)));
+
+    // What We Offer: how the store works (no payment or delivery promises: orders are confirmed by NEN's team)
+    $nxsOffers = [
+        ['network', ['Learning from NEN’s network', 'تعلّم من شبكة نين'], ['Courses and products offered through NEN’s companies, partners and accredited centers.', 'دورات ومنتجات تقدّمها شركات نين وشركاؤها ومراكزها المعتمدة.']],
+        ['steps', ['Order in a few steps', 'اطلب في خطوات قليلة'], ['No account needed: add items to your cart, enter your name, mobile and address, and send your order.', 'بدون حساب: أضف المنتجات إلى السلة، واكتب اسمك ورقم جوالك وعنوانك، ثم أرسل طلبك.']],
+        ['phone', ['We confirm with you', 'نتواصل معك للتأكيد'], ['Every order reaches NEN’s team, who contact you on your mobile number to confirm it.', 'يصل كل طلب إلى فريق نين، ويتواصل معك على رقم جوالك لتأكيده.']],
+        ['chat', ['Support in Arabic and English', 'دعم بالعربية والإنجليزية'], ['Questions before or after ordering? Reach NEN’s offices and representatives through Contact Us.', 'عندك سؤال قبل الطلب أو بعده؟ تواصل مع مكاتب نين وممثليها من صفحة اتصل بنا.']],
+    ];
+
+    // Our Brands: the NEN Group companies (same list and logos as the homepage's NEN Group section)
+    $nxsSite = 'https://site.nen-global.org/';
+    $nxsBrands = [
+        [['Technology', 'التقنية'], 'images/subsidiaries/nen-tech.png'],
+        [['Academy', 'الأكاديمية'], 'images/subsidiaries/nen-learningacademy.png'],
+        [['Aviation', 'الطيران'], 'images/subsidiaries/nenaviation.png'],
+        [['Verification (vData)', 'التحقق (في داتا)'], 'images/subsidiaries/vdata.png'],
+        [['Integrated Solutions', 'الحلول المتكاملة'], 'uploads/sections/file_6adf0fb8745ec.png'],
+        [['BIO', 'بايو'], 'images/subsidiaries/nen-bio.png'],
+        [['Foundation (NGO)', 'المؤسسة (غير ربحية)'], 'images/subsidiaries/nen-foundation-ngo.png'],
+    ];
+@endphp
+
+@section('store_title', $t('Store', 'المتجر'))
+
+@section('store_hero')
+    @if ($nxsSlides->count())
+        @php $nxsMulti = $nxsSlides->count() > 1; @endphp
+        <section class="nx nx-hero nxs-hero" style="--nx-bg:#0e0f12" data-nx-hero @if ($nxsMulti) aria-roledescription="carousel" @endif aria-label="{{ $t('NEN Store highlights', 'أبرز ما في متجر نين') }}">
+            <h1 class="visually-hidden">{{ $t('NEN Store', 'متجر نين') }}</h1>
+            <div class="nx-hero__slides">
+                @foreach ($nxsSlides as $i => $s)
+                    <div class="nx-slide{{ $i === 0 ? ' is-active' : '' }}" data-nx-slide role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} / {{ $nxsSlides->count() }}" @if ($i) aria-hidden="true" @endif>
+                        <div class="nx-slide__media"><img class="nx-slide__img" src="{{ asset('storage/' . $s->image) }}" alt="" decoding="async" @if ($i === 0) fetchpriority="high" @endif></div>
+                        <div class="container nxs-hero__copy">
+                            <p class="nx-mono">{{ $t('NEN Store', 'متجر نين') }} · {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</p>
+                            @if (trim((string) $s->title))<h2 class="nxs-hero__title" dir="auto">{{ $s->title }}</h2>@endif
+                            @if (trim((string) $s->mini_desc))<p class="nxs-hero__text" dir="auto">{{ $s->mini_desc }}</p>@endif
+                            <a class="nx-btn nx-btn--primary" href="{{ $s->link ?: route('products.index') }}"><span>{{ $t('Shop now', 'تسوّق الآن') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a>
                         </div>
                     </div>
+                @endforeach
+            </div>
+            @if ($nxsMulti)
+                <div class="container nx-hero__ui">
+                    <div class="nx-hero__tabs" role="tablist" aria-label="{{ $t('Choose a slide', 'اختر شريحة') }}">
+                        @foreach ($nxsSlides as $i => $s)
+                            <button type="button" role="tab" class="nx-hero__tab{{ $i === 0 ? ' is-active' : '' }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}" aria-label="{{ $t('Slide', 'شريحة') }} {{ $i + 1 }}" data-nx-hero-tab="{{ $i }}"><span class="nx-mono">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span><i class="nx-hero__bar"></i></button>
+                        @endforeach
+                    </div>
+                    <div class="nx-hero__nav">
+                        <span class="nx-mono"><b data-nx-hero-count>01</b> / {{ str_pad($nxsSlides->count(), 2, '0', STR_PAD_LEFT) }}</span>
+                        <button type="button" class="nx-hero__arrow" data-nx-hero-prev aria-label="{{ $t('Previous slide', 'الشريحة السابقة') }}"><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></button>
+                        <button type="button" class="nx-hero__arrow" data-nx-hero-next aria-label="{{ $t('Next slide', 'الشريحة التالية') }}"><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></button>
+                    </div>
+                </div>
+            @endif
+        </section>
+    @else
+        @include('store.partials.page-head', ['crumbs' => [], 'label' => $t('Courses & products', 'دورات ومنتجات'), 'title' => $t('NEN Store', 'متجر نين'),
+            'intro' => $t('Courses and products from NEN’s network, ordered in a few steps.', 'دورات ومنتجات من شبكة نين، تطلبها في خطوات قليلة.')])
+    @endif
+@endsection
+
+@section('store_content')
+    {{-- Featured Categories (dashboard) --}}
+    @if ($nxsFeatured->count())
+        <section class="nx nx-sec nxs-cats-sec" id="store-categories" style="--nx-bg:#fff">
+            <div class="container">
+                @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Featured Categories', 'فئات مميزة'),
+                    'intro' => $t('Browse the store by category and find the course or product you need.', 'تصفّح المتجر حسب الفئة وابحث عن الدورة أو المنتج الذي تحتاجه.')])
+                <div class="nxs-cats" data-nx-group>
+                    @foreach ($nxsFeatured as $nxsC)
+                        <a class="nxs-cat" href="{{ route('products.index', ['categories' => [$nxsC->id]]) }}" data-nx-item data-nx-tilt>
+                            <span class="nxs-cat__img">
+                                @if ($nxsC->main_image)<img src="{{ asset('storage/' . $nxsC->main_image) }}" alt="" loading="lazy" decoding="async">@endif
+                            </span>
+                            <span class="nxs-cat__body">
+                                @php $nxsCn = $nxsC->products->count(); @endphp
+                                <span class="nx-mono">{{ $t($nxsCn === 1 ? '1 product' : $nxsCn . ' products', 'عدد المنتجات: ' . $nxsCn) }}</span>
+                                <b>{{ $nxsC->title }}</b>
+                            </span>
+                            <svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg>
+                            <i class="nx-glare"></i>
+                        </a>
                     @endforeach
-
-
-                    {{-- <div class="carousel-item bg-red">
-                        <div class="row d-flex align-items-center padding_slide">
-                            <div class="col d-none d-lg-flex justify-content-center">
-                                <div class="">
-                                    <!-- <h3 class="h3 fw-light text-white fw-bold">Latest Trending</h3> -->
-                                    <h1 class="h1 text-white fw-bold">Business Management in the Modern Era</h1>
-                                    <p class="text-white fw-bold">Strategies for Success and Sustainable Growth</p>
-                                    <div class=""> <a class="btn btn-dark btn-ecomm" href="shop-grid.html">Shop
-                                            Now</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/acca_accredited_programme_tcm18-356350.png"
-                                    class="img-fluid img_w" alt="...">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="carousel-item bg-purple">
-                        <div class="row d-flex align-items-center padding_slide">
-                            <div class="col d-none d-lg-flex justify-content-center">
-                                <div class="">
-                                    <!-- <h3 class="h3 fw-light text-white fw-bold">New Trending</h3> -->
-                                    <h1 class="h1 text-white fw-bold">Mastering E-Marketing Your Path to Digital Success
-                                    </h1>
-                                    <p class="text-white fw-bold">Comprehensive E-Marketing Courses to Boost Your Skills
-                                        and Grow Your Business</p>
-                                    <div class=""><a class="btn btn-dark btn-ecomm" href="shop-grid.html">Shop
-                                            Now</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col">
-                                <img src="{{ asset('store') }}/assets/images/222.png" class="img-fluid img_w"
-                                    alt="...">
-                            </div>
-                        </div>
-                    </div> --}}
-                    <!-- <div class="carousel-item bg-yellow">
-                <div class="row d-flex align-items-center">
-                  <div class="col d-none d-lg-flex justify-content-center">
-                    <div class="">
-                      <h3 class="h3 fw-light text-dark fw-bold">Latest Trending</h3>
-                      <h1 class="h1 text-dark fw-bold">Electronics Items</h1>
-                      <p class="text-dark fw-bold"><i>Last call for upto 45%</i></p>
-                      <div class=""><a class="btn btn-dark btn-ecomm" href="shop-grid.html">Shop Now</a>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col">
-                    <img src="{{ asset('store') }}/assets/images/sliders/s_4.webp" class="img-fluid img_w" alt="...">
-                  </div>
-                </div>
-              </div> -->
-                    <!-- <div class="carousel-item bg-green">
-                <div class="row d-flex align-items-center">
-                  <div class="col d-none d-lg-flex justify-content-center">
-                    <div class="">
-                      <h3 class="h3 fw-light text-white fw-bold">Super Deals</h3>
-                      <h1 class="h1 text-white fw-bold">Home Furniture</h1>
-                      <p class="text-white fw-bold"><i>Last call for upto 24%</i></p>
-                      <div class=""><a class="btn btn-dark btn-ecomm" href="shop-grid.html">Shop Now</a>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col">
-                    <img src="{{ asset('store') }}/assets/images/sliders/s_5.webp" class="img-fluid img_w" alt="...">
-                  </div>
-                </div> -->
-                </div>
-            </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions"
-                data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions"
-                data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
-    </div>
-    </section>
-    <!--end carousel-->
-
-
-    <!--start cartegory slider-->
-    <section class="cartegory-slider section-padding bg-section-2">
-        <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 h3 fw-bold">{{ TranslationHelper::translateWeb(ucfirst('Featured Categories')??'') }}</h3>
-                <p class="mb-0 text-capitalize">{{ TranslationHelper::translateWeb(ucfirst('Select your favorite categories and purchase')??'') }}</p>
-            </div>
-            <div class="cartegory-box">
-                @foreach ($productCategories->where('is_featured',1) as $productCategory)
-                    <a href="{{route('products.index',['category_id'=>$productCategory->id])}}">
-                        <div class="card">
-                            <div class="card-body">
-                                <div class="overflow-hidden">
-                                    <img src="{{ asset('storage') . '/' . $productCategory->main_image }}"
-                                        class="card-img-top rounded-0" alt="...">
-                                </div>
-                                <div class="text-center">
-                                    <h5 class="mb-1 cartegory-name mt-3 fw-bold">{{$productCategory->title}}</h5>
-                                    <!-- <h6 class="mb-0 product-number fw-bold">856 Products</h6> -->
-                                </div>
-                            </div>
-                        </div>
+                    <a class="nxs-cat nxs-cat--all" href="{{ route('products.index') }}" data-nx-item>
+                        <span class="nxs-cat__icon"><svg class="nx-ic"><use href="#nxs-i-grid"/></svg></span>
+                        <span class="nxs-cat__body">
+                            <span class="nx-mono">{{ $t('Everything in the store', 'كل ما في المتجر') }}</span>
+                            <b>{{ $t('All products', 'كل المنتجات') }}</b>
+                        </span>
+                        <svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg>
                     </a>
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- Our Courses (static course tracks, EN + AR) --}}
+    <section class="nx nx-sec nxs-courses-sec" id="store-courses" style="--nx-bg:#f5f6f8">
+        <div class="container">
+            @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Our Courses', 'دوراتنا'),
+                'intro' => $t('Course tracks offered through NEN’s training network, from technical skills to languages and digital marketing.', 'مسارات تدريبية تقدّمها شبكة نين للتدريب، من المهارات التقنية إلى اللغات والتسويق الإلكتروني.')])
+            <ul class="nxs-courses" data-nx-group>
+                @foreach ($nxsCourses as $i => [$ic, $name, $text, $keys])
+                    @php $nxsTc = $nxsTrackCat($keys); @endphp
+                    <li data-nx-item>
+                        @if ($nxsTc)<a class="nxs-course is-link" href="{{ route('products.index', ['categories' => [$nxsTc->id]]) }}">@else<div class="nxs-course">@endif
+                            <span class="nxs-course__top"><span class="nxs-course__ic"><svg class="nx-ic"><use href="#nxs-i-{{ $ic }}"/></svg></span><span class="nx-mono">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span></span>
+                            <b class="nxs-course__name">{{ $t($name[0], $name[1]) }}</b>
+                            <span class="nxs-course__text">{{ $t($text[0], $text[1]) }}</span>
+                            @if ($nxsTc)<span class="nx-link">{{ $t('Browse courses', 'تصفّح الدورات') }} <svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></span>@endif
+                        @if ($nxsTc)</a>@else</div>@endif
+                    </li>
                 @endforeach
-                {{-- <a href="shop-grid-type-4.html">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="overflow-hidden">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/basic programming/1.jpg"
-                                    class="card-img-top rounded-0" alt="...">
-                            </div>
-                            <div class="text-center">
-                                <h5 class="mb-1 cartegory-name mt-3 fw-bold">basic programming</h5>
-                                <!-- <h6 class="mb-0 product-number fw-bold">169 Products</h6> -->
-                            </div>
-                        </div>
-                    </div>
-                </a>
-                <a href="shop-grid-type-4.html">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="overflow-hidden">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/business administration/1.jpg"
-                                    class="card-img-top rounded-0" alt="...">
-                            </div>
-                            <div class="text-center">
-                                <h5 class="mb-1 cartegory-name mt-3 fw-bold">business administration</h5>
-                                <!-- <h6 class="mb-0 product-number fw-bold">589 Products</h6> -->
-                            </div>
-                        </div>
-                    </div>
-                </a>
-                <a href="shop-grid-type-4.html">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="overflow-hidden">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/courses on computer networks/1.jpg"
-                                    class="card-img-top rounded-0" alt="...">
-                            </div>
-                            <div class="text-center">
-                                <h5 class="mb-1 cartegory-name mt-3 fw-bold">Computer networks</h5>
-                                <!-- <h6 class="mb-0 product-number fw-bold">278 Products</h6> -->
-                            </div>
-                        </div>
-                    </div>
-                </a>
-                <a href="shop-grid-type-4.html">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="overflow-hidden">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/accountaing_images/2.jpg"
-                                    class="card-img-top rounded-0" alt="...">
-                            </div>
-                            <div class="text-center">
-                                <h5 class="mb-1 cartegory-name mt-3 fw-bold">Account Course</h5>
-                                <!-- <h6 class="mb-0 product-number fw-bold">985 Products</h6> -->
-                            </div>
-                        </div>
-                    </div>
-                </a>
-                <a href="shop-grid-type-4.html">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="overflow-hidden">
-                                <img src="{{ asset('store') }}/assets/images/ecommerce_imges/basic programming/5.jpg"
-                                    class="card-img-top rounded-0" alt="...">
-                            </div>
-                            <div class="text-center">
-                                <h5 class="mb-1 cartegory-name mt-3 fw-bold">basic programming</h5>
-                                <!-- <h6 class="mb-0 product-number fw-bold">489 Products</h6> -->
-                            </div>
-                        </div>
-                    </div>
-                </a> --}}
-
-            </div>
+            </ul>
+            <div class="nx-foot"><a class="nx-btn nx-btn--primary" href="{{ route('products.index') }}" data-nx-magnetic><span>{{ $t('Browse all courses', 'تصفّح كل الدورات') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a></div>
         </div>
     </section>
-    <!--end cartegory slider-->
 
-    <!--start Featured Products slider-->
-    <section class="section-padding">
-        <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 h3 fw-bold">OUR COURSES</h3>
-                <p class="mb-0 text-capitalize">The purpose of lorem ipsum</p>
-            </div>
-            <div class="product-thumbs">
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/1.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Programming courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/2.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Electronic commerce</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/3.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Artificial Intelligence Courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/4.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">English courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/5.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Graphic design courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/6.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">E-marketing courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/7.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Canva courses</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="position-relative overflow-hidden">
-                        <div
-                            class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                            <a href="javascript:;"><i class="bi bi-heart"></i></a>
-                            <a href="javascript:;"><i class="bi bi-basket3"></i></a>
-                            <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                    class="bi bi-zoom-in"></i></a>
-                        </div>
-                        <a href="product-details.html">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/9.jpeg" class="card-img-top"
-                                alt="...">
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        <div class="product-info text-center">
-                            <h6 class="mb-1 fw-bold product-name">Motion graphics course</h6>
-                            <div class="ratings mb-1 h6">
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                                <i class="bi bi-star-fill text-warning"></i>
-                            </div>
-                            <p class="mb-0 h6 fw-bold product-price">$49</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!--end Featured Products slider-->
-
-
-    <!--start tabular product-->
-    <section class="product-tab-section section-padding bg-light">
-        <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 h3 fw-bold">{{ TranslationHelper::translateWeb(ucfirst('Latest Product')??'') }}</h3>
-                <p class="mb-0 text-capitalize">{{ TranslationHelper::translateWeb(ucfirst('Latest Product description')??'') }}</p>
-            </div>
-            <div class="row">
-                <div class="col-auto mx-auto">
-                    <div class="product-tab-menu table-responsive">
-                        <ul class="nav nav-pills flex-nowrap" id="pills-tab" role="tablist">
-
-                            @foreach ($productCategories->where('show_in_main',1) as $productCategory)
-                            <li class="nav-item " role="presentation">
-                                <button class="nav-link @if($loop->first)  active @endif " data-bs-toggle="pill" data-bs-target="#Category-{{$productCategory->id}}"
-                                    type="button">
-                                    {{$productCategory->title}}
-                                </button>
-                            </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <hr>
-            <div class="tab-content tabular-product">
-                @foreach ($productCategories->where('show_in_main',1) as $productCategory)
-                <div class="tab-pane fade show  @if($loop->first)  active @endif" id="Category-{{$productCategory->id}}">
-                    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-4 row-cols-xxl-5 g-4">
-                        @foreach ($productCategory->products as $product)
-                        <div class="col">
-                            <div class="card">
-                                <div class="position-relative overflow-hidden">
-                                    <div
-                                        class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                                        {{-- <a href="javascript:;"><i class="bi bi-heart"></i></a> --}}
-                                        {{-- <a href="javascript:;"><i class="bi bi-basket3"></i></a> --}}
-                                        <a href="javascript:;" class="add-to-cart"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-price="{{ $product->price }}"
-                                            data-image="{{ asset('storage') . '/' . $product->main_image }}">
-                                            <i class="bi bi-basket3"></i>
-                                        </a>
-
-                                        {{-- <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#QuickViewModal"><i
-                                                class="bi bi-zoom-in"></i></a> --}}
-                                                <a href="javascript:;"
-                                                    class="quick-view-btn"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#QuickViewModal"
-                                                    data-id="{{ $product->id }}"
-                                                    data-name="{{ $product->name }}"
-                                                    data-description="{{ $product->description }}"
-                                                    data-price="{{ $product->price }}"
-                                                    data-image="{{ asset('storage/' . $product->main_image) }}"
-                                                    data-images="{{ json_encode($product->images->pluck('image')) }}">
-                                                    <i class="bi bi-zoom-in"></i>
-                                                </a>
-                                    </div>
-                                    <a href="{{route('products.show',['product'=>$product->id])}}">
-                                        <img src="{{ asset('storage') }}/{{$product->main_image}}"
-                                            class="card-img-top" alt="...">
-                                    </a>
-                                </div>
-                                <div class="card-body">
-                                    <div class="product-info text-center">
-                                        <h6 class="mb-1 fw-bold product-name">{{$product->name}}</h6>
-                                        <div class="ratings mb-1 h6">
-                                            <i class="bi bi-star-fill text-warning"></i>
-                                            <i class="bi bi-star-fill text-warning"></i>
-                                            <i class="bi bi-star-fill text-warning"></i>
-                                            <i class="bi bi-star-fill text-warning"></i>
-                                            <i class="bi bi-star-fill text-warning"></i>
-                                        </div>
-                                        <p class="mb-0 h6 fw-bold product-price">${{$product->price}}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
+    {{-- Latest Products (dashboard: products by category) --}}
+    @if ($nxsTabs->count())
+        <section class="nx nx-sec nxs-latest-sec" id="store-latest" style="--nx-bg:#fff">
+            <div class="container">
+                @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Latest Products', 'أحدث المنتجات'),
+                    'intro' => $t('New in the store, by category. Add to your cart or open a product for its details.', 'الجديد في المتجر حسب الفئة. أضِفه إلى سلتك أو افتح المنتج لمعرفة تفاصيله.')])
+                @if ($nxsTabs->count() > 1)
+                    <ul class="nx-chips" role="tablist" aria-label="{{ $t('Categories', 'الفئات') }}" data-nxs-tabs>
+                        @foreach ($nxsTabs as $i => $nxsC)
+                            <li role="presentation"><button type="button" role="tab" id="nxs-tab-{{ $nxsC->id }}" aria-controls="nxs-panel-{{ $nxsC->id }}" aria-selected="{{ $i ? 'false' : 'true' }}" class="{{ $i ? '' : 'is-active' }}">{{ $nxsC->title }}<span class="nx-chips__n">{{ $nxsC->products->count() }}</span></button></li>
                         @endforeach
-
-
+                    </ul>
+                @endif
+                @foreach ($nxsTabs as $i => $nxsC)
+                    <div class="nxs-grid" id="nxs-panel-{{ $nxsC->id }}" @if ($nxsTabs->count() > 1) role="tabpanel" aria-labelledby="nxs-tab-{{ $nxsC->id }}" @endif data-nx-group @if ($i) hidden @endif>
+                        @foreach ($nxsC->products->take(8) as $nxsP)
+                            @include('store.partials.card', ['p' => $nxsP, 'cat' => $nxsC->title])
+                        @endforeach
                     </div>
-                </div>
                 @endforeach
-
+                <div class="nx-foot"><a class="nx-btn nx-btn--primary" href="{{ route('products.index') }}" data-nx-magnetic><span>{{ $t('View all products', 'عرض كل المنتجات') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a></div>
             </div>
-        </div>
-    </section>
-    <!--end tabular product-->
+        </section>
+    @endif
 
-
-    <!--start features-->
-    <section class="product-thumb-slider section-padding">
+    {{-- What We Offer (static, EN + AR) --}}
+    <section class="nx nx-sec nx-dark nxs-offer-sec" id="store-offer" style="--nx-bg:#0e0f12">
         <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 h3 fw-bold">What We Offer!</h3>
-                <p class="mb-0 text-capitalize">The purpose of lorem ipsum</p>
-            </div>
-            <div class="row row-cols-1 row-cols-lg-4 g-4">
-                <div class="col d-flex">
-                    <div class="card depth border-0 rounded-0 border-bottom border-primary border-3 w-100">
-                        <div class="card-body text-center">
-                            <div class="h1 fw-bold my-2 text-primary">
-                                <i class="bi bi-truck"></i>
-                            </div>
-                            <h5 class="fw-bold">Free Delivery</h5>
-                            <p class="mb-0">Nor again is there anyone who loves or pursues or desires to obtain pain
-                                of itself.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col d-flex">
-                    <div class="card depth border-0 rounded-0 border-bottom border-danger border-3 w-100">
-                        <div class="card-body text-center">
-                            <div class="h1 fw-bold my-2 text-danger">
-                                <i class="bi bi-credit-card"></i>
-                            </div>
-                            <h5 class="fw-bold">Secure Payment</h5>
-                            <p class="mb-0">Nor again is there anyone who loves or pursues or desires to obtain pain
-                                of itself.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col d-flex">
-                    <div class="card depth border-0 rounded-0 border-bottom border-success border-3 w-100">
-                        <div class="card-body text-center">
-                            <div class="h1 fw-bold my-2 text-success">
-                                <i class="bi bi-minecart-loaded"></i>
-                            </div>
-                            <h5 class="fw-bold">Free Returns</h5>
-                            <p class="mb-0">Nor again is there anyone who loves or pursues or desires to obtain pain
-                                of itself.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col d-flex">
-                    <div class="card depth border-0 rounded-0 border-bottom border-warning border-3 w-100">
-                        <div class="card-body text-center">
-                            <div class="h1 fw-bold my-2 text-warning">
-                                <i class="bi bi-headset"></i>
-                            </div>
-                            <h5 class="fw-bold">24/7 Support</h5>
-                            <p class="mb-0">Nor again is there anyone who loves or pursues or desires to obtain pain
-                                of itself.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!--end row-->
+            @include('user.home.home._head', ['n' => ++$n, 'dark' => true, 'title' => $t('What We Offer', 'ما نقدّمه'),
+                'intro' => $t('A simple way to get NEN’s courses and products, with a real team behind every order.', 'طريقة بسيطة للحصول على دورات نين ومنتجاتها، مع فريق حقيقي يتابع كل طلب.')])
+            <ol class="nxs-offers" data-nx-group>
+                @foreach ($nxsOffers as $i => [$ic, $title, $text])
+                    <li class="nxs-offer" data-nx-item>
+                        <span class="nxs-offer__top"><span class="nxs-offer__ic"><svg class="nx-ic"><use href="#nxs-i-{{ $ic }}"/></svg></span><span class="nx-mono">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }} / {{ str_pad(count($nxsOffers), 2, '0', STR_PAD_LEFT) }}</span></span>
+                        <h3>{{ $t($title[0], $title[1]) }}</h3>
+                        <p>{{ $t($text[0], $text[1]) }}</p>
+                    </li>
+                @endforeach
+            </ol>
         </div>
     </section>
-    <!--end features-->
 
+    {{-- Trending Products: the newest product (dashboard) --}}
+    @if ($nxsSpot)
+        @php [$nxsSp, $nxsSpCat] = $nxsSpot; $nxsSpImg = $nxsSp->main_image ? asset('storage/' . $nxsSp->main_image) : null; @endphp
+        <section class="nx nx-sec nxs-spot-sec" id="store-trending" style="--nx-bg:#fff">
+            <div class="container">
+                @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Trending Products', 'المنتجات الرائجة'),
+                    'intro' => $t('The newest addition to the store.', 'أحدث ما أُضيف إلى المتجر.')])
+                <article class="nxs-spot" data-nxs-product="@include('store.partials.product-json', ['p' => $nxsSp, 'cat' => $nxsSpCat->title])" data-nx-reveal>
+                    <a class="nxs-spot__media" href="{{ route('products.show', $nxsSp->id) }}" tabindex="-1" aria-hidden="true">
+                        <img src="{{ $nxsSpImg ?: asset('content/images/logo.svg') }}" alt="" loading="lazy" decoding="async" @if (!$nxsSpImg) class="is-logo" @endif>
+                        <span class="nxs-spot__badge nx-mono">{{ $t('New', 'جديد') }}</span>
+                    </a>
+                    <div class="nxs-spot__info">
+                        <p class="nx-mono nxs-spot__cat">{{ $nxsSpCat->title }}</p>
+                        <h3 class="nxs-spot__name"><a href="{{ route('products.show', $nxsSp->id) }}">{{ $nxsSp->name }}</a></h3>
+                        @php $nxsSpText = \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags((string) $nxsSp->description), ENT_QUOTES, 'UTF-8')), 260); @endphp
+                        @if ($nxsSpText)<p class="nxs-spot__text">{{ $nxsSpText }}</p>@endif
+                        @include('store.partials.price', ['price' => $nxsSp->price, 'big' => true])
+                        <div class="nxs-spot__acts">
+                            <button type="button" class="nx-btn nx-btn--primary" data-nxs-add><svg class="nx-ic"><use href="#nxs-i-bag-plus"/></svg><span>{{ $t('Add to cart', 'أضف إلى السلة') }}</span></button>
+                            <a class="nx-link" href="{{ route('products.show', $nxsSp->id) }}">{{ $t('View details', 'عرض التفاصيل') }} <svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    @endif
 
-    <!--start special product-->
-    <section class="section-padding bg-section-2">
+    {{-- Our Brands: the NEN Group companies (static, as on the homepage) --}}
+    <section class="nx nx-sec nxs-brands-sec" id="store-brands" style="--nx-bg:#f5f6f8">
         <div class="container">
-            <div class="card border-0 rounded-0 p-3 depth">
-                <div class="row align-items-center justify-content-center">
-                    <div class="col-lg-6 text-center">
-                        <img src="{{ asset('store') }}/assets/images/222.png" class="img-fluid rounded-0"
-                            alt="...">
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="card-body">
-                            <h3 class="fw-bold">New Features of Trending Products</h3>
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item bg-transparent px-0">Contrary to popular belief, Lorem
-                                    Ipsum is not simply
-                                    random text.</li>
-                                <li class="list-group-item bg-transparent px-0">All the Lorem Ipsum generators on the
-                                    Internet tend.
-                                </li>
-                                <li class="list-group-item bg-transparent px-0">There are many variations of passages
-                                    of Lorem Ipsum
-                                    available.</li>
-                                <li class="list-group-item bg-transparent px-0">There are many variations of passages
-                                    available.</li>
-                            </ul>
-                            <div class="buttons mt-4 d-flex flex-column flex-lg-row gap-3">
-                                <a href="javascript:;" class="btn btn-lg btn-dark btn-ecomm px-5 py-3">Buy Now</a>
-                                <a href="javascript:;" class="btn btn-lg btn-outline-dark btn-ecomm px-5 py-3">View
-                                    Details</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Our Brands', 'علاماتنا'),
+                'intro' => $t('The NEN Group companies behind the courses and services in this store.', 'شركات مجموعة نين التي تقف وراء الدورات والخدمات في هذا المتجر.')])
+        </div>
+        <div class="nxs-brands" data-nx-reveal>
+            <ul class="nxs-brands__track">
+                @foreach ([0, 1] as $nxsCopy)
+                    @foreach ($nxsBrands as [$nxsBn, $nxsBl])
+                        <li @if ($nxsCopy) aria-hidden="true" @endif>
+                            <span class="nxs-brand__logo"><img src="{{ $nxsSite . $nxsBl }}" alt="{{ $nxsCopy ? '' : $t('NEN | ', 'نين | ') . $t($nxsBn[0], $nxsBn[1]) }}" loading="lazy" decoding="async"></span>
+                            <span class="nxs-brand__name">{{ $t('NEN | ', 'نين | ') }}{{ $t($nxsBn[0], $nxsBn[1]) }}</span>
+                        </li>
+                    @endforeach
+                @endforeach
+            </ul>
+        </div>
+    </section>
+
+    {{-- Get the Latest Updates (static: the Media Center instead of the template's newsletter form, which saved nothing) --}}
+    <section class="nx nx-sec nx-dark nxs-updates-sec" id="store-updates" style="--nx-bg:#990000">
+        <div class="container nxs-updates">
+            <div>
+                <p class="nx-mono">{{ $t('Stay in the loop', 'ابقَ على اطلاع') }}</p>
+                <h2 class="nxs-updates__title" data-nx-split>{{ $t('Get the Latest Updates', 'تابع آخر التحديثات') }}</h2>
+                <p class="nxs-updates__text" data-nx-reveal>{{ $t('News, events and new courses from NEN are published in the Media Center.', 'تُنشر أخبار نين وفعالياتها ودوراتها الجديدة في المركز الإعلامي.') }}</p>
+            </div>
+            <div class="nxs-updates__acts" data-nx-reveal>
+                <a class="nx-btn nx-btn--light" href="{{ route('blogs.index') }}" data-nx-magnetic><svg class="nx-ic"><use href="#nxs-i-news"/></svg><span>{{ $t('Visit the Media Center', 'زيارة المركز الإعلامي') }}</span></a>
+                <a class="nx-btn nxs-btn--outline" href="{{ route('contact-us') }}"><span>{{ $t('Contact us', 'اتصل بنا') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a>
             </div>
         </div>
     </section>
-    <!--start special product-->
 
-
-    <!--start Brands-->
-    <section class="section-padding">
-        <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 h3 fw-bold">Shop By Brands</h3>
-                <p class="mb-0 text-capitalize">Select your favorite brands and purchase</p>
-            </div>
-            <div class="brands">
-                <div class="row row-cols-2 row-cols-lg-5 g-4">
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/01.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/02.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/03.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/04.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/05.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/06.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/07.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/08.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/09.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded brand-box">
-                            <div class="d-flex align-items-center">
-                                <a href="javascript:;">
-                                    <img src="{{ asset('store') }}/assets/images/brands/10.webp" class="img-fluid"
-                                        alt="">
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!--end row-->
-            </div>
-        </div>
-    </section>
-    <!--end Brands-->
-
-    <!--subscribe banner-->
-    <section class="product-thumb-slider subscribe-banner p-5">
-        <div class="row">
-            <div class="col-12 col-lg-6 mx-auto">
-                <div class="text-center">
-                    <h3 class="mb-0 fw-bold text-white">Get Latest Update by <br> Subscribe Our Newslater</h3>
-                    <div class="mt-3">
-                        <input type="text" class="form-control form-control-lg bubscribe-control rounded-0 px-5 py-3"
-                            placeholder="Enter your email">
-                    </div>
-                    <div class="mt-3 d-grid">
-                        <button type="button"
-                            class="btn btn-lg btn-ecomm bubscribe-button px-5 py-3">Subscribe</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!--subscribe banner-->
-
-
-    <!--start blog-->
-    <section class="section-padding">
-        <div class="container">
-            <div class="text-center pb-3">
-                <h3 class="mb-0 fw-bold">Latest Blog</h3>
-                <p class="mb-0 text-capitalize">Check our latest news</p>
-            </div>
-            <div class="blog-cards">
-                <div class="row row-cols-1 row-cols-lg-3 g-4">
-                    <div class="col">
-                        <div class="card">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/blog1.jpeg"
-                                class="card-img-top rounded-0" alt="...">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center gap-4">
-                                    <div class="posted-by">
-                                        <p class="mb-0"><i class="bi bi-person me-2"></i>Virendra</p>
-                                    </div>
-                                    <div class="posted-date">
-                                        <p class="mb-0"><i class="bi bi-calendar me-2"></i>15 Aug, 2022</p>
-                                    </div>
+    {{-- Latest Blog (dashboard blogs) --}}
+    @if ($nxsBlogs->count())
+        <section class="nx nx-sec nx-blogs nxs-blog-sec" id="store-blog" style="--nx-bg:#fff">
+            <div class="container">
+                @include('user.home.home._head', ['n' => ++$n, 'title' => $t('Latest Blog', 'أحدث المقالات'), 'intro' => $t('Check our latest news.', 'تابع آخر أخبارنا.')])
+                <div class="nx-blog-grid" data-nx-group>
+                    @foreach ($nxsBlogs as $blog)
+                        @php $nxsBc = optional($blog->categories->first())->title; @endphp
+                        <article class="nx-blog" data-nx-item>
+                            <a href="{{ route('blogs.details', $blog) }}" class="nx-blog__link">
+                                <div class="nx-blog__img">
+                                    <img src="{{ $blog->banner ? asset('/storage/' . $blog->banner) : asset('content/images/logo.svg') }}" alt="" loading="lazy" decoding="async">
+                                    @if ($nxsBc)<span class="nx-blog__cat">{{ $nxsBc }}</span>@endif
                                 </div>
-                                <h5 class="card-title fw-bold mt-3">Blog title here</h5>
-                                <p class="mb-0">Some quick example text to build on the card title and make.</p>
-                                <a href="blog-read.html" class="btn btn-outline-dark btn-ecomm mt-3">Read More</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="card">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/blog2.jpeg"
-                                class="card-img-top rounded-0" alt="...">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center gap-4">
-                                    <div class="posted-by">
-                                        <p class="mb-0"><i class="bi bi-person me-2"></i>Virendra</p>
-                                    </div>
-                                    <div class="posted-date">
-                                        <p class="mb-0"><i class="bi bi-calendar me-2"></i>15 Aug, 2022</p>
-                                    </div>
-                                </div>
-                                <h5 class="card-title fw-bold mt-3">Blog title here</h5>
-                                <p class="mb-0">Some quick example text to build on the card title and make.</p>
-                                <a href="blog-read.html" class="btn btn-outline-dark btn-ecomm mt-3">Read More</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="card">
-                            <img src="{{ asset('store') }}/assets/images/ecommerce_imges/blog3.jpeg"
-                                class="card-img-top rounded-0" alt="...">
-                            <div class="card-body">
-                                <div class="d-flex align-items-center gap-4">
-                                    <div class="posted-by">
-                                        <p class="mb-0"><i class="bi bi-person me-2"></i>Virendra</p>
-                                    </div>
-                                    <div class="posted-date">
-                                        <p class="mb-0"><i class="bi bi-calendar me-2"></i>15 Aug, 2022</p>
-                                    </div>
-                                </div>
-                                <h5 class="card-title fw-bold mt-3">Blog title here</h5>
-                                <p class="mb-0">Some quick example text to build on the card title and make.</p>
-                                <a href="blog-read.html" class="btn btn-outline-dark btn-ecomm mt-3">Read More</a>
-                            </div>
-                        </div>
-                    </div>
-
+                                <p class="nx-mono nx-blog__meta">{{ optional($blog->published_at ? \Illuminate\Support\Carbon::parse($blog->published_at) : $blog->created_at)->translatedFormat('j F Y') }}</p>
+                                <h3>{{ $blog->title }}</h3>
+                                <span class="nx-link">{{ $t('Read article', 'اقرأ المقال') }} <svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></span>
+                            </a>
+                        </article>
+                    @endforeach
                 </div>
-                <!--end row-->
+                <div class="nx-foot"><a class="nx-btn nx-btn--primary" href="{{ route('blogs.index') }}" data-nx-magnetic><span>{{ $t('See more', 'عرض المزيد') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a></div>
             </div>
-        </div>
-    </section>
-    <!--end blog-->
-    </div>
-    <!--end page content-->
+        </section>
+    @endif
 @endsection

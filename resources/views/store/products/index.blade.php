@@ -1,220 +1,103 @@
-@extends('store.master')
-@section('content')
+{{--
+ | Products list (/products): the dashboard's products with the controller's filters (categories[], min_price,
+ | max_price, sort). Filters and sort are ONE form (the old page nested two forms, so sorting dropped the filters).
+--}}
+@extends('store.layout')
 
-<div class="page-content">
+@php
+    $t = fn ($en, $ar) => app()->getLocale() === 'ar' ? $ar : $en;
+    $nxsSel = collect((array) request('categories', []))->map(fn ($v) => (int) $v);
+    $nxsOneCat = $nxsSel->count() === 1 ? $categories->firstWhere('id', $nxsSel->first()) : null;
+    $nxsTitle = $nxsOneCat ? $nxsOneCat->title : $t('All Products', 'كل المنتجات');
+    $nxsFiltered = $nxsSel->isNotEmpty() || request()->filled('min_price') || request()->filled('max_price');
+    $nxsTotal = $products->total();
+    $nxsSorts = ['' => $t('Recommended', 'المقترح'), 'newest' => $t('Newest', 'الأحدث'), 'oldest' => $t('Oldest', 'الأقدم'),
+        'price_asc' => $t('Price: low to high', 'السعر: من الأقل للأعلى'), 'price_desc' => $t('Price: high to low', 'السعر: من الأعلى للأقل')];
+@endphp
 
+@section('store_title', $nxsTitle)
 
-    <!--start breadcrumb-->
-    {{-- <div class="py-4 border-bottom">
-     <div class="container">
-       <nav aria-label="breadcrumb">
-         <ol class="breadcrumb mb-0">
-           <li class="breadcrumb-item"><a href="javascript:;">Home</a></li>
-           <li class="breadcrumb-item"><a href="javascript:;">Shop</a></li>
-           <li class="breadcrumb-item active" aria-current="page">Shop With Grid</li>
-         </ol>
-       </nav>
-     </div>
-    </div> --}}
-    <!--end breadcrumb-->
+@section('store_hero')
+    @include('store.partials.page-head', [
+        'crumbs' => $nxsOneCat ? [[$t('Products', 'المنتجات'), route('products.index')], [$nxsOneCat->title, null]] : [[$t('Products', 'المنتجات'), null]],
+        'label' => $t($nxsTotal === 1 ? '1 product' : $nxsTotal . ' products', 'عدد المنتجات: ' . $nxsTotal),
+        'title' => $nxsTitle,
+        'intro' => $t('Courses and products from NEN’s network. Filter by category or price, then add what you need to your cart.', 'دورات ومنتجات من شبكة نين. صفِّ النتائج حسب الفئة أو السعر، ثم أضف ما تحتاجه إلى سلتك.'),
+    ])
+@endsection
 
-
-    <!--start product grid-->
-    <section class="section-padding">
-     <h5 class="mb-0 fw-bold d-none">Product Grid</h5>
-     <div class="container">
-       <div class="btn btn-dark btn-ecomm d-xl-none position-fixed top-50 start-0 translate-middle-y"  data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbarFilter"><span><i class="bi bi-funnel me-1"></i> Filters</span></div>
-        <div class="row">
-           <div class="col-12 col-xl-3 filter-column">
-               <nav class="navbar navbar-expand-xl flex-wrap p-0">
-                 <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbarFilter" aria-labelledby="offcanvasNavbarFilterLabel">
-                   <div class="offcanvas-header">
-                     <h5 class="offcanvas-title mb-0 fw-bold" id="offcanvasNavbarFilterLabel">Filters</h5>
-                     <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                   </div>
-                   <div class="offcanvas-body">
-                     <div class="filter-sidebar">
-                       <div class="card rounded-0">
-                         <div class="card-header d-none d-xl-block bg-transparent">
-                             <h5 class="mb-0 fw-bold">Filters</h5>
-                         </div>
-                         <div class="card-body">
-                            <form method="GET" action="{{ route('products.index') }}">
-                           <h6 class="p-1 fw-bold bg-light">Categories</h6>
-                             <div class="categories">
-                              <div class="categories-wrapper height-1 p-1">
-                                {{-- products_count --}}
-
-                                @foreach ($categories as $category)
-                                <div class="form-check">
-                                    {{-- <input class="form-check-input" type="checkbox" value="" id="chekCate1"> --}}
-                                    <input class="form-check-input" type="checkbox" name="categories[]" value="{{ $category->id }}"
-                                            {{ in_array($category->id, request()->get('categories', [])) ? 'checked' : '' }} id="chekCate{{$category->id}}">
-                                    <label class="form-check-label" for="chekCate{{$category->id}}">
-
-                                      <span>{{$category->title}}</span><span class="product-number">({{$category->products_count}})</span>
-                                    </label>
-                                  </div>
+@section('store_content')
+    <section class="nx nx-sec nxs-list-sec" style="--nx-bg:#f5f6f8">
+        <div class="container nxs-list">
+            <aside class="nxs-filters">
+                {{-- open on desktop; nx-store.js folds it on phones and tablets --}}
+                <details class="nxs-filters__box" data-nxs-filters open>
+                    <summary class="nxs-filters__toggle">
+                        <svg class="nx-ic"><use href="#nxs-i-filter"/></svg>
+                        <span>{{ $t('Filters', 'تصفية') }}</span>
+                        @if ($nxsFiltered)<span class="nxs-count">{{ $nxsSel->count() + (request()->filled('min_price') || request()->filled('max_price') ? 1 : 0) }}</span>@endif
+                    </summary>
+                    <form id="nxs-filter" class="nxs-filters__form" method="GET" action="{{ route('products.index') }}">
+                        <fieldset>
+                            <legend class="nx-mono">{{ $t('Categories', 'الفئات') }}</legend>
+                            <ul class="nxs-checks">
+                                @foreach ($categories as $nxsC)
+                                    <li>
+                                        <label class="nxs-check">
+                                            <input type="checkbox" name="categories[]" value="{{ $nxsC->id }}" @checked($nxsSel->contains($nxsC->id))>
+                                            <span class="nxs-check__box" aria-hidden="true"><svg class="nx-ic" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+                                            <span class="nxs-check__label">{{ $nxsC->title }}</span>
+                                            <span class="nxs-check__n">{{ $nxsC->products_count }}</span>
+                                        </label>
+                                    </li>
                                 @endforeach
-
-
-                              </div>
-                           </div>
-                           <hr>
-                           <div class="Price">
-                             <h6 class="p-1 fw-bold bg-light">Price</h6>
-                              <div class="Price-wrapper p-1">
-                               <div class="input-group">
-                                 {{-- <input type="text" class="form-control rounded-0" placeholder="$10">
-                                 <span class="input-group-text bg-section-1 border-0">-</span>
-                                 <input type="text" class="form-control rounded-0" placeholder="$10000"> --}}
-
-                                 <input type="text" name="min_price" class="form-control rounded-0" placeholder="Min" value="{{ request('min_price') }}">
-                                 <span class="input-group-text bg-section-1 border-0">-</span>
-                                 <input type="text" name="max_price" class="form-control rounded-0" placeholder="Max" value="{{ request('max_price') }}">
-
-                                 {{-- <button type="button" class="btn btn-outline-dark rounded-0 ms-2"><i class="bi bi-chevron-right"></i></button> --}}
-                                <div class="row">
-
-                                </div>
+                            </ul>
+                        </fieldset>
+                        <fieldset>
+                            <legend class="nx-mono">{{ $t('Price ($)', 'السعر ($)') }}</legend>
+                            <div class="nxs-range">
+                                <label><span class="visually-hidden">{{ $t('Minimum price', 'أقل سعر') }}</span><input class="nxs-input" type="number" name="min_price" min="0" step="any" inputmode="decimal" placeholder="{{ $t('Min', 'من') }}" value="{{ request('min_price') }}"></label>
+                                <span aria-hidden="true">–</span>
+                                <label><span class="visually-hidden">{{ $t('Maximum price', 'أعلى سعر') }}</span><input class="nxs-input" type="number" name="max_price" min="0" step="any" inputmode="decimal" placeholder="{{ $t('Max', 'إلى') }}" value="{{ request('max_price') }}"></label>
                             </div>
-                            <button type="submit" class="btn btn-dark mt-2">Filter</button>
-                              </div>
-                            </div>
-                        </form>
-
-
-
-
-                         </div>
-                       </div>
-                     </div>
-                   </div>
-                 </div>
-             </nav>
-           </div>
-           <div class="col-12 col-xl-9">
-             <div class="shop-right-sidebar">
-               <div class="card rounded-0">
-                 <div class="card-body p-2">
-                   <div class="d-flex align-items-center justify-content-between bg-light p-2">
-                      <div class="product-count">{{ $products->total() }} Items Found</div>
-                      {{-- <div class="view-type hstack gap-2 d-none d-xl-flex">
-                         <p class="mb-0">Grid</p>
-                         <div>
-                           <a href="shop-grid.html" class="grid-type-3 d-flex gap-1 active">
-                             <span></span>
-                             <span></span>
-                             <span></span>
-                           </a>
-                         </div>
-                         <div>
-                           <a href="shop-grid-type-5.html" class="grid-type-3 d-flex gap-1">
-                           <span></span>
-                           <span></span>
-                           <span></span>
-                           <span></span>
-                           <span></span>
-                           </a>
-                         </div>
-                      </div> --}}
-                      <form>
-                        <form method="GET" action="{{ route('products.index') }}">
-                            {{-- Keep existing filter inputs here if needed --}}
-                            <div class="input-group">
-                              <span class="input-group-text bg-transparent rounded-0 border-0">Sort By</span>
-                              <select class="form-select rounded-0" name="sort" onchange="this.form.submit()">
-                                <option value="">Select</option>
-                                <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest</option>
-                                <option value="oldest" {{ request('sort') == 'oldest' ? 'selected' : '' }}>Oldest</option>
-                                <option value="price_asc" {{ request('sort') == 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
-                                <option value="price_desc" {{ request('sort') == 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
-                              </select>
-                            </div>
-
-                            {{-- You can optionally add a submit button for non-JS fallback --}}
-                          </form>
-                     </form>
-                   </div>
-                 </div>
-               </div>
-
-               <div class="product-grid mt-4">
-                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-                   @foreach ($products as $product)
-                   <div class="col">
-                    <div class="card border shadow-none">
-                      <div class="position-relative overflow-hidden">
-                        <div class="product-options d-flex align-items-center justify-content-center gap-2 mx-auto position-absolute bottom-0 start-0 end-0">
-                          {{-- <a href="javascript:;"><i class="bi bi-basket3"></i></a> --}}
-                          <a href="javascript:;" class="add-to-cart"
-                          data-id="{{ $product->id }}"
-                          data-name="{{ $product->name }}"
-                          data-price="{{ $product->price }}"
-                          data-image="{{ asset('storage') . '/' . $product->main_image }}">
-                          <i class="bi bi-basket3"></i>
-                      </a>
-                          {{-- <a href="javascript:;"><i class="bi bi-zoom-in"></i></a> --}}
-                          <a href="javascript:;"
-                          class="quick-view-btn"
-                          data-bs-toggle="modal"
-                          data-bs-target="#QuickViewModal"
-                          data-id="{{ $product->id }}"
-                          data-name="{{ $product->name }}"
-                          data-description="{{ $product->description }}"
-                          data-price="{{ $product->price }}"
-                          data-image="{{ asset('storage/' . $product->main_image) }}"
-                          data-images="{{ json_encode($product->images->pluck('image')) }}">
-                          <i class="bi bi-zoom-in"></i>
-                      </a>
+                        </fieldset>
+                        <div class="nxs-filters__btns">
+                            <button type="submit" class="nx-btn nx-btn--primary">{{ $t('Apply', 'تطبيق') }}</button>
+                            @if ($nxsFiltered)<a class="nx-link" href="{{ route('products.index', array_filter(['sort' => request('sort')])) }}">{{ $t('Clear filters', 'مسح التصفية') }}</a>@endif
                         </div>
-                        <a href="{{route('products.show',['product'=>$product->id])}}">
-                          <img src="{{ asset('storage') . '/' . $product->main_image }}" class="card-img-top" alt="...">
-                        </a>
-                      </div>
-                      <div class="card-body border-top">
-                        <h5 class="mb-0 fw-bold product-short-title">{{ $product->name }}</h5>
-                        <p class="mb-0 product-short-name">{!! $product->description !!}</p>
-                        <div class="product-price d-flex align-items-center gap-2 mt-2">
-                          <div class="h6 fw-bold">${{ $product->price }}</div>
-                          {{-- <div class="h6 fw-light text-muted text-decoration-line-through">$2089</div> --}}
-                          {{-- <div class="h6 fw-bold text-danger">(70% off)</div> --}}
-                        </div>
-                      </div>
+                    </form>
+                </details>
+            </aside>
+
+            <div class="nxs-results">
+                <div class="nxs-toolbar">
+                    <p class="nxs-toolbar__count"><b>{{ $nxsTotal }}</b> {{ $t($nxsTotal === 1 ? 'product found' : 'products found', 'منتج') }}</p>
+                    <label class="nxs-sort">
+                        <span>{{ $t('Sort by', 'ترتيب حسب') }}</span>
+                        <select class="nxs-input" name="sort" form="nxs-filter" data-nxs-sort>
+                            @foreach ($nxsSorts as $v => $label)
+                                <option value="{{ $v }}" @selected(request('sort', '') === $v)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+
+                @if ($products->count())
+                    <div class="nxs-grid nxs-grid--3" data-nx-group>
+                        @foreach ($products as $nxsP)
+                            @include('store.partials.card', ['p' => $nxsP, 'cat' => null])
+                        @endforeach
                     </div>
-                  </div>
-                   @endforeach
-
-               </div><!--end row-->
-             </div>
-
-             <hr class="my-4">
-             <div class="product-pagination">
-                {{-- {{ $products->links() }} --}}
-                {{ $products->appends(request()->query())->links() }}
+                    {{ $products->appends(request()->query())->links('store.partials.pagination') }}
+                @else
+                    <div class="nxs-empty">
+                        <span class="nxs-empty__ic"><svg class="nx-ic"><use href="#nxs-i-filter"/></svg></span>
+                        <h3>{{ $t('No products match these filters', 'لا توجد منتجات تطابق هذه التصفية') }}</h3>
+                        <p>{{ $t('Try another category or a wider price range.', 'جرّب فئة أخرى أو نطاق سعر أوسع.') }}</p>
+                        <a class="nx-btn nx-btn--primary" href="{{ route('products.index') }}"><span>{{ $t('Show all products', 'عرض كل المنتجات') }}</span><svg class="nx-ic nx-arrow"><use href="#nxs-i-arrow"/></svg></a>
+                    </div>
+                @endif
             </div>
-             {{-- <div class="product-pagination">
-               <nav>
-                 <ul class="pagination justify-content-center">
-                   <li class="page-item disabled">
-                     <a class="page-link">Previous</a>
-                   </li>
-                   <li class="page-item active"><a class="page-link" href="javascript:;">1</a></li>
-                   <li class="page-item"><a class="page-link" href="javascript:;">2</a></li>
-                   <li class="page-item"><a class="page-link" href="javascript:;">3</a></li>
-                   <li class="page-item">
-                     <a class="page-link" href="javascript:;">Next</a>
-                   </li>
-                 </ul>
-               </nav>
-             </div> --}}
-
-             </div>
-           </div>
-        </div><!--end row-->
-
-     </div>
-   </section>
-
-  </div>
+        </div>
+    </section>
 @endsection

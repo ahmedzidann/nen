@@ -15,6 +15,7 @@
 .nx-btn .nx-ic:not(.nx-arrow) { width: 20px; height: 20px; }
 
 /* ---------- sticky store bar (under the site's nav) ---------- */
+.header_section { position: relative; z-index: 1031; }
 .nxs-bar { --nx-bg: rgba(255,255,255,.94); position: sticky; top: 0; z-index: 1030; overflow: visible; text-align: start;
   background: rgba(255,255,255,.94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
   border-bottom: 1px solid var(--nx-line); box-shadow: 0 10px 30px -24px rgba(14,15,18,.5); }

@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
     
     @yield('websiteStyle')
+    <link rel="stylesheet" href="{{ asset('content/css/responsive.css') }}?v={{ @filemtime(public_path('content/css/responsive.css')) }}" />
 </head>
 
 <style>

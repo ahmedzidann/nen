@@ -1,0 +1,42 @@
+/*
+ | Responsive fixes for the whole site (main pages + store). Loaded last by the three layouts:
+ | user.layout.master, user.layout.blogs.master and user.layout.index_master.
+ | Nothing here changes the design; it only stops content from overflowing or being cut off on tablets and phones.
+ */
+
+@media (max-width: 768px) {
+    /* style.css turns every .container into a centered flex column at this width, so each child sizes to its
+       content instead of the screen. Wide content then spills out on both sides, and sliders inside grow
+       without limit (they size themselves from their box, which sizes itself from them). Cap the children at
+       the container's width. Bootstrap .row keeps its negative gutters, so it is left alone. */
+    .container > :not(.row) {
+        max-width: 100%;
+    }
+
+    /* Header: style.css hides the top-bar icon labels at this width but misses "Language" (it sits in a <button>,
+       not an <a>). That label made the icon row wider than a phone and pushed it off the right edge. */
+    .header_section .small_photes_div .dropdown-toggle > span {
+        display: none;
+    }
+
+    /* Bootstrap .g-5 rows have 24px negative side margins, wider than the 12px container padding, so on phones
+       they stick out 12px on each side (Doc validation pages). Use the standard gutter once the columns stack. */
+    .row.g-5,
+    .row.gx-5 {
+        --bs-gutter-x: 1.5rem;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    /* Doc validation: the .g-5 row sits in the content column beside the side menu, which has no padding, so its
+       24px negative margin pushed the page 12px wider than a 1024px screen. */
+    .about_us_div .row.g-5 {
+        --bs-gutter-x: 1.5rem;
+    }
+}
+
+/* Page-number buttons (blog list): let them wrap instead of running off the screen when there are many pages. */
+.pagination {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}

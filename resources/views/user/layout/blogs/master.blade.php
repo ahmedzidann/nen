@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ asset('content/css/vendors/swiper-bundle.min.css') }}" />
     <link rel="stylesheet" href="{{ asset('content/css/style.css') }}" />
     @yield('websiteStyle')
+    <link rel="stylesheet" href="{{ asset('content/css/responsive.css') }}?v={{ @filemtime(public_path('content/css/responsive.css')) }}" />
 </head>
 
 <body>

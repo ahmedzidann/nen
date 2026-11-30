@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" />
 
     @yield('websiteStyle')
+    <link rel="stylesheet" href="{{ asset('content/css/responsive.css') }}?v={{ @filemtime(public_path('content/css/responsive.css')) }}" />
 </head>
 
 

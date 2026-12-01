@@ -5,6 +5,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@yield('page_name')</title>
+    {{-- The language script at the end of this layout sets the page direction from localStorage.lang, which only
+         changes when the Language menu is used. Sync it with the URL's locale first (as the homepage and store do),
+         so /ar pages are always RTL and /en pages LTR, however the visitor arrived. --}}
+    <script>
+        (function (l) {
+            try { localStorage.setItem('lang', l); } catch (e) {}
+            document.documentElement.lang = l;
+            document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+        })(@json(app()->getLocale()));
+    </script>
 
     <!-- amCharts 4 Core -->
     <script src="https://cdn.amcharts.com/lib/4/core.js"></script>

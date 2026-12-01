@@ -5,6 +5,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@yield('page_name')</title>
+    {{-- Sync the saved language with the URL's locale (see user.layout.master): the direction script below reads it. --}}
+    <script>
+        (function (l) {
+            try { localStorage.setItem('lang', l); } catch (e) {}
+            document.documentElement.lang = l;
+            document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+        })(@json(app()->getLocale()));
+    </script>
     <link rel="shortcut icon" href="{{ asset('content/images/logo.svg') }}" />
     <link rel="stylesheet" href="{{ asset('content/css/vendors/bootstrap.min.css') }}" />
     <link rel="stylesheet" href="{{ asset('content/css/vendors/kursor.css') }}" />

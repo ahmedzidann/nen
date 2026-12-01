@@ -27,7 +27,9 @@ Identity
 }
 
 @media(max-width:768px) {
-    .row>* {
+    /* scoped to this page's content: unscoped, it also removed the footer's column padding and the footer
+       stuck out 4px on each side */
+    .about_content .row>* {
         padding-right: 0 !important;
         padding-left: 0 !important;
     }

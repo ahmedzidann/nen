@@ -428,6 +428,7 @@
                     </ul>
                 </li>
             </ul>
+            @include('user.layout.includes.mobile-utility')
         </ul>
     </nav>
 

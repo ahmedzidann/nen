@@ -484,6 +484,7 @@ $marques = Makeme::all();
                     @endif
                 @endforeach
             </ul>
+            @include('user.layout.includes.mobile-utility')
         </ul>
     </nav>
 

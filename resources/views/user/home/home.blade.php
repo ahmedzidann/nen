@@ -78,6 +78,9 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.css">
     <link rel="stylesheet" href="{{ asset('content/home/nx.css') }}?v={{ $nxVer('content/home/nx.css') }}">
+    {{-- Events section: country flags + the calendar / rotating card styles --}}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('content/events/nx-events.css') }}?v={{ $nxVer('content/events/nx-events.css') }}">
 @endsection
 
 @section('hero')
@@ -100,6 +103,7 @@
             @include('user.home.home.doc-validation')
             @include('user.home.home.find-us')
             @include('user.home.home.contact') {{-- the contact form; Our Locations moved to the Contact Us page --}}
+            @include('user.home.home.events') {{-- #events-section: the header's / quick card's Events links scroll here --}}
             @include('user.home.home.join')
             @include('user.home.home.blogs')
         </div>
@@ -113,4 +117,5 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.min.js"></script>
     <script src="{{ asset('content/home/nx.js') }}?v={{ $nxVer('content/home/nx.js') }}"></script>
+    <script src="{{ asset('content/events/nx-events.js') }}?v={{ $nxVer('content/events/nx-events.js') }}"></script>
 @endsection

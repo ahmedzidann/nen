@@ -1,9 +1,9 @@
 <?php
 
 /*
- | Events shown on the Events page (/{locale}/events), read by App\Http\Controllers\User\Events\EventController.
+ | Events shown in the homepage Events section (#events-section), read by App\Http\Controllers\Web\HomeController::getEvents().
  | There is no events table or dashboard screen yet, so they live here: the four events listed on the old website
- | (site.nen-global.org/events), with Arabic added. When the backend adds an Event model, the controller can return
+ | (site.nen-global.org/events), with Arabic added. When the backend adds an Event model, getEvents() can return
  | the same fields from it and this file can go.
  |
  | Fields: id, title/description/location/time ['en' => .., 'ar' => ..], start/end (Y-m-d, end = last day),

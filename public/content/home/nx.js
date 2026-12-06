@@ -556,6 +556,47 @@
     hero.addEventListener("pointerup", (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
   })();
 
+  /* ---------------- links to a section of this page ----------------
+     e.g. the header's / mobile menu's / quick card's Events link (/{locale}#events-section). On this page: close the
+     mobile menu and glide there (Lenis, created below, when motion is on). Opened from another page with the hash: the
+     browser's own jump happens before the pins and fonts settle, so land on the section again once they have. */
+  (() => {
+    const GAP = 16;
+    const samePage = (a) => a.origin === location.origin && a.pathname.replace(/\/+$/, "") === location.pathname.replace(/\/+$/, "") && a.search === location.search;
+    const sectionOf = (hash) => {
+      if (!hash || hash.length < 2) return null;
+      let el = null;
+      try { el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch (e) { return null; }
+      return el && root.contains(el) ? el : null;
+    };
+    const go = (el, instant) => {
+      if (window.nxLenis) window.nxLenis.scrollTo(el, { offset: -GAP, immediate: !!instant, force: true });
+      else el.scrollIntoView({ behavior: instant || reduce ? "auto" : "smooth", block: "start" });
+    };
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href*='#']");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== "_self")) return;
+      const el = samePage(a) && sectionOf(a.hash);
+      if (!el) return;
+      e.preventDefault();
+      $$(".header__menu--navigation.show_menu").forEach((m) => m.classList.remove("show_menu"));
+      try { history.replaceState(history.state, "", a.hash); } catch (err) { /* ignore */ }
+      go(el);
+    });
+    const start = sectionOf(location.hash);
+    if (start) {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      // land once the pins below exist, then again after fonts / images shift the layout, unless the visitor has
+      // started scrolling by then
+      let moved = false;
+      ["wheel", "touchstart", "keydown"].forEach((t) => window.addEventListener(t, () => { moved = true; }, { once: true, passive: true }));
+      const land = (ms) => setTimeout(() => { if (!moved) go(start, true); }, ms);
+      land(60);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => land(80));
+      if (document.readyState === "complete") land(300); else window.addEventListener("load", () => land(300), { once: true });
+    }
+  })();
+
   if (!hasGSAP || reduce) return;   // static, fully readable page without motion
 
   /* ---------------- motion ---------------- */

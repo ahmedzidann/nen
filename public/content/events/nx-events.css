@@ -1,5 +1,5 @@
 /* =========================================================
-   NEN Events page (resources/views/user/events/index.blade.php). Builds on content/home/nx.css (tokens, .nx resets,
+   NEN homepage Events section (resources/views/user/home/home/events.blade.php). Builds on content/home/nx.css (tokens, .nx resets,
    section heads, buttons); everything here is .nxe-* and lives inside .nx. Arabic (RTL) uses logical properties.
    Note: nx.css resets every span's font-size inside .nx, so span sizes here carry !important.
    ========================================================= */
@@ -9,25 +9,6 @@
 [dir="rtl"] .nx .nxe-back { transform: none; }
 [dir="rtl"] .nx .nxe-fwd { transform: scaleX(-1); }
 .nx .fi { flex: none; width: 1.34em; line-height: 1em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(14,15,18,.08); }
-
-/* ---------- head band (same look as the store's inner pages) ---------- */
-.nxe-head { padding: clamp(36px, 5.5vw, 70px) 0 clamp(40px, 5.5vw, 72px); color: #fff; text-align: start;
-  background: radial-gradient(ellipse 55% 90% at 0% 100%, rgba(153,0,0,.5), transparent 70%), radial-gradient(ellipse 40% 60% at 100% 0%, rgba(255,255,255,.06), transparent 70%), #0e0f12; }
-[dir="rtl"] .nxe-head { background: radial-gradient(ellipse 55% 90% at 100% 100%, rgba(153,0,0,.5), transparent 70%), radial-gradient(ellipse 40% 60% at 0% 0%, rgba(255,255,255,.06), transparent 70%), #0e0f12; }
-.nxe-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.86rem !important; }
-.nxe-crumbs li { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.62); }
-.nxe-crumbs li + li::before { content: "/"; color: rgba(255,255,255,.3); }
-.nxe-crumbs a { color: rgba(255,255,255,.72); transition: color .2s; }
-.nxe-crumbs a:hover { color: #fff; }
-.nxe-crumbs [aria-current] { color: #fff; font-weight: 500; }
-.nxe-head__label { margin-top: clamp(26px, 4vw, 44px); color: #ff6b7d; }
-.nxe-head__title { margin-top: 14px; font-size: clamp(2.3rem, 1.2rem + 3.4vw, 4.6rem) !important; font-weight: 700; line-height: 1.03; letter-spacing: -0.035em; color: #fff; }
-.nxe-head__intro { margin-top: 18px; max-width: 60ch; font-size: clamp(1rem, .95rem + .3vw, 1.15rem) !important; line-height: 1.65; color: rgba(255,255,255,.72); }
-.nxe-stats { display: flex; flex-wrap: wrap; gap: 14px clamp(28px, 4vw, 56px); margin: clamp(26px, 3.5vw, 40px) 0 0; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.14); }
-.nxe-stats div { display: grid; gap: 6px; }
-.nxe-stats dt { font-family: var(--nx-mono); font-size: 0.72rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,.55); }
-.nxe-stats dd { margin: 0; font-size: clamp(1.2rem, 1rem + .6vw, 1.6rem); font-weight: 700; color: #fff; }
-[dir="rtl"] .nxe-head__title, [dir="rtl"] .nxe-stats dt { letter-spacing: 0; }
 
 /* ---------- board: rotating card + calendar ---------- */
 .nxe-board { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 2.6vw, 36px); align-items: start; }
@@ -40,8 +21,8 @@
 .nxe-card { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; opacity: 0; visibility: hidden; transform: translateY(14px);
   transition: opacity .55s var(--nx-ease), transform .75s var(--nx-ease), visibility 0s linear .75s; }
 .nxe-card.is-active { z-index: 1; opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.nxe-card__media, .nxe-tile__media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #e9ebef; }
-.nxe-card__media img, .nxe-tile__media img { width: 100%; height: 100%; object-fit: cover; }
+.nxe-card__media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #e9ebef; }
+.nxe-card__media img { width: 100%; height: 100%; object-fit: cover; }
 .nxe-card.is-active .nxe-card__media img { animation: nx-zoom 9s linear forwards; }
 .nxe-spot:is(.is-paused, .is-held, .is-stopped) .nxe-card.is-active .nxe-card__media img { animation-play-state: paused; }
 .nxe-pill { position: absolute; inset-block-start: 14px; inset-inline-start: 14px; display: grid; justify-items: center; min-width: 58px; padding: 8px 10px 7px;
@@ -156,21 +137,6 @@
 .nxe-pop__hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 0.78rem !important; font-weight: 600; color: #fff; }
 .nxe-pop__hint .nxe-ic { width: 15px; height: 15px; }
 
-/* ---------- all events ---------- */
-.nxe-group + .nxe-group { margin-top: clamp(40px, 5vw, 64px); }
-.nxe-group__title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; font-size: clamp(1.3rem, 1.1rem + .6vw, 1.7rem) !important; font-weight: 700; color: var(--nx-ink); }
-.nxe-group__n { color: var(--nx-red); }
-.nxe-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); }
-.nxe-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--nx-line); border-radius: 20px; background: #fff; transition: transform .5s var(--nx-ease), box-shadow .5s var(--nx-ease); }
-.nxe-tile:hover { transform: translateY(-4px); box-shadow: 0 26px 50px -30px rgba(14,15,18,.45); }
-.nxe-tile__media img { transition: transform .8s var(--nx-ease); }
-.nxe-tile:hover .nxe-tile__media img { transform: scale(1.04); }
-.nxe-tile.is-past .nxe-tile__media img { filter: grayscale(.35); }
-.nxe-tile__body { display: grid; flex: 1; align-content: start; gap: 10px; padding: 18px 20px 20px; }
-.nxe-tile__title { font-size: 1.08rem !important; font-weight: 700; line-height: 1.3; color: var(--nx-ink); }
-.nxe-tile__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 4px; }
-.nxe-booklink { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92rem !important; font-weight: 700; color: var(--nx-red); }
-.nxe-booklink .nxe-ic { width: 16px; height: 16px; }
 .nxe-empty { padding: 24px 26px; border: 1px dashed var(--nx-line-2); border-radius: 18px; background: #fff; line-height: 1.6; color: var(--nx-muted); }
 
 /* side by side (>= 992px): the card and the calendar share one height. The card's photo takes the extra height
@@ -195,7 +161,6 @@
 @media (max-width: 991.98px) {
   .nxe-board { grid-template-columns: minmax(0, 1fr); }
   .nxe-card__media { aspect-ratio: 16 / 8; }
-  .nxe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* phones: the day cells are too narrow for titles, so each event becomes a dot, the whole day is the tap target,
    and the month's events are listed under the calendar */
@@ -224,12 +189,10 @@
   .nxe-spot__dots { order: 3; width: 100%; }
 }
 @media (max-width: 575.98px) {
-  .nxe-grid { grid-template-columns: minmax(0, 1fr); }
   .nxe-card__media { aspect-ratio: 16 / 10; }
-  .nxe-stats { gap: 14px 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nxe-spot__progress i.is-run, .nxe-card.is-active .nxe-card__media img, .nxe-chip.is-flash { animation: none; }
   .nxe-spot__toggle { display: none; }
-  .nxe-card, .nxe-pop, .nxe-tile, .nxe-tile__media img { transition: none; }
+  .nxe-card, .nxe-pop { transition: none; }
 }

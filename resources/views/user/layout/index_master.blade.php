@@ -93,7 +93,7 @@ $marques = Makeme::all();
                             Contact us
                         </span>
                     </a>
-                    <a href="{{ route('events.index') }}">
+                    <a href="{{ route('web.home') }}#events-section">
                         <img src="{{ asset('content/images/small_icon/calendar_icon.svg') }}" alt="" />
                         <span>{{ app()->getLocale() === 'ar' ? 'الفعاليات' : 'Events' }}</span>
                     </a>

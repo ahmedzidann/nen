@@ -6,7 +6,6 @@ use App\Http\Controllers\User\ContactController;
 use App\Http\Controllers\User\ContactUs\ContactUsController;
 use App\Http\Controllers\User\DocValidation\DocValidationController;
 use App\Http\Controllers\User\Education\EducationController;
-use App\Http\Controllers\User\Events\EventController;
 use App\Http\Controllers\User\FindUs\FindUsController;
 use App\Http\Controllers\User\JoinUs\JoinUsController;
 use App\Http\Controllers\User\Projects\ProjectController;
@@ -112,7 +111,6 @@ Route::get('get-team-members/{id}', [AboutController::class, 'getData'])->name('
 Route::get('get-companies/{type}', [AboutController::class, 'getCompanies'])->name('get-companies');
 Route::get('blogs', BlogController::class)->name('blogs.index');
 Route::get('blogs/details/{blog}', BlogDetailsController::class)->name('blogs.details');
-Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('/', [HomeController::class, 'getHome'])->name('web.home');
 Route::get('join-us/{slug}', [JoinUsController::class, 'index'])->name('join-us');
 Route::get('static/{slug}', [JoinUsController::class, 'static_page'])->name('static');

@@ -1,6 +1,6 @@
 /* =========================================================
-   NEN Events page: the rotating event card and the month calendar (hover popup, select → card).
-   Data: #nxe-data, written by resources/views/user/events/index.blade.php. Works without GSAP;
+   NEN homepage Events section (#events-section): the rotating event card and the month calendar (hover popup,
+   select → card). Data: #nxe-data, written by resources/views/user/home/home/events.blade.php. Works without GSAP;
    content/home/nx.js (loaded first) adds the section reveals and the Lenis smooth scroll (window.nxLenis).
    ========================================================= */
 (function () {
@@ -203,7 +203,7 @@
   $("[data-nxe-cal-next]", cal).addEventListener("click", () => goMonth(1));
   $("[data-nxe-cal-today]", cal).addEventListener("click", () => { view = ym(today); render(); });
 
-  // "Show on calendar" (card) / "View on calendar" (all events): open that month, show the card, point at the day
+  // "Show on calendar" (card): open that month, show the card, point at the day
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-nxe-show]");
     if (!b) return;

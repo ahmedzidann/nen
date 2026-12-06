@@ -1,6 +1,6 @@
 {{-- Quick access: the dashboard's upper Sidebar Resources, as cards overlapping the bottom of the hero.
      Subtitle: the dashboard's sub_title when filled in, else the built-in line for that card (matched by its English
-     title). The Events card always opens the Events page. --}}
+     title). The Events card scrolls to the homepage Events section (#events-section). --}}
 @if ($upperDidebarResources->count())
     @php
         $nxQuickSubs = [
@@ -19,7 +19,7 @@
                         $nxQTitle = $nxAr ? $resource->title : \Illuminate\Support\Str::title(mb_strtolower((string) $resource->title));
                         $nxQKey = trim(mb_strtolower((string) $resource->getTranslation('title', 'en', true)));
                         $nxQSub = trim((string) $resource->sub_title) ?: ($nxQuickSubs[$nxQKey] ?? '');
-                        $nxQUrl = $nxQKey === 'events' ? route('events.index') : ($resource->url ?: '#');
+                        $nxQUrl = $nxQKey === 'events' ? route('web.home') . '#events-section' : ($resource->url ?: '#');
                     @endphp
                     <li>
                         <a class="nx-quick__card" href="{{ $nxQUrl }}">

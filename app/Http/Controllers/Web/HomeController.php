@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Blog;
-use App\Models\ContactUsCountry;
+use App\Models\ContactUsService;
 use App\Models\Country;
 use App\Models\Education;
 use App\Models\FeatureAdvantages;
@@ -44,14 +44,14 @@ class HomeController extends Controller
       [$techParent, $techItems] = $this->getTechParentAndItems();
       [$testingParent, $testingItems] = $this->getTestingParentAndItems();
       [$findusParent, $findusItems] = $this->getFindUsParentAndItems();
-      // redesign: the network countries (Our Locations map + Find Us country filter) and the Contact Us offices
-      // (Regional Offices / Authorized Offices / Regional Representatives: the Our Locations tabs, map pins and cards)
+      // redesign: the network countries (Find Us country filter + map) and the Contact Us service desks (department
+      // emails beside the contact form). Our Locations moved to the Contact Us page (ContactUsController).
       $networkCountries = Country::query()->get();
-      $contactOffices = ContactUsCountry::query()->with('country')->orderBy('type')->orderBy('id')->get();
+      $contactServices = ContactUsService::with('media')->get();
 
       return view('user.home.home', \compact(
          'networkCountries',
-         'contactOffices',
+         'contactServices',
          'projects',
          'upperDidebarResources',
          'lowerDidebarResources',

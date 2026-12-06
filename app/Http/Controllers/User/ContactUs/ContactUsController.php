@@ -12,37 +12,20 @@ use Illuminate\Http\Request;
 
 class ContactUsController extends Controller
 {
+    /**
+     * Contact Us (redesign): Our Locations, moved here from the homepage (the network countries on the dotted map +
+     * the dashboard's offices as tabs, pins and cards), then the contact form beside the dashboard's service desks.
+     * ?contact_offices=regional-offices|authorized-offices|regional-representatives opens that tab.
+     * The previous page (amCharts map + office tables) is kept in user/contact_us/index_old.blade.php, not routed.
+     */
     public function index(Request $request): View
     {
-        $countries = Country::has('offices')->get();
-        $services = ContactUsService::with('media')->get();
-        $contacts = ContactUsCountry::with(['media', 'country'])->when($request->country, function ($query) use ($request) {
-            return $query->where('country_id', $request->country);
-        })->when($request->contact_offices, function ($query) use ($request) {
-            return $query->where('type', OfficeType::getValue($request->contact_offices));
-        });
+        $networkCountries = Country::query()->get();
+        $contactOffices = ContactUsCountry::query()->with('country')->orderBy('type')->orderBy('id')->get();
+        $contactServices = ContactUsService::with('media')->get();
+        $officeType = $request->contact_offices ? (int) OfficeType::getValue((string) $request->contact_offices) : null;
 
-        $locations = (clone $contacts)->whereNotNull('lat')
-            ->whereNotNull('lng')
-            ->get()
-            ->map(function ($contact) {
-                return [
-                    'latitude' => (float) $contact->lat,
-                    'longitude' => (float) $contact->lng,
-                    "color" => OfficeType::getColor($contact->type) ?? "#33C1FF",
-                    'title' => $contact?->name ?? "",
-                    'country' => $contact->country?->title,
-                    'address' => $contact->address,
-                    'phone' => $contact?->phone ?? "",
-                ];
-            });
-
-        return view('user.contact_us.index', [
-            'countries' => $countries,
-            'services' => $services,
-            'contacts' => $contacts->get()->groupBy('type'),
-            'locations' => $locations->toArray(),
-        ]);
+        return view('user.contact_us.index', compact('networkCountries', 'contactOffices', 'contactServices', 'officeType'));
     }
 
 }

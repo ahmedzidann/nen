@@ -409,17 +409,37 @@
 .nx-select select { appearance: none; -webkit-appearance: none; width: 100%; font: inherit; font-size: 1rem !important; color: var(--nx-ink); padding: 16px 44px 16px 18px; border-radius: 14px; border: 1px solid var(--nx-line-2);
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23990000' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center; }
 .nx-select select:focus { outline: none; border-color: var(--nx-red); box-shadow: 0 0 0 3px rgba(153,0,0,.15); }
-.nx-find__result { display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 30px; border-radius: 24px; min-height: 300px; color: #fff;
-  background: radial-gradient(circle at 50% 35%, rgba(200,16,46,.35), transparent 60%), #0e0f12; }
-.nx-find__result h3 { font-size: 1.5rem !important; font-weight: 700; }
-.nx-find__result p { color: rgba(255,255,255,.7); max-width: 34ch; }
-.nx-radar { position: relative; width: 120px; height: 120px; margin-bottom: 6px; }
-.nx-radar i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255,45,79,.4); }
-.nx-radar i:nth-child(2) { inset: 20%; } .nx-radar i:nth-child(3) { inset: 40%; background: var(--nx-glow); box-shadow: 0 0 30px var(--nx-glow); }
-.nx-radar b { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,45,79,.5), transparent 30%); opacity: .25; }
-.nx-find__result.is-searching .nx-radar b { opacity: 1; animation: nx-spin 1.1s linear infinite; }
-.nx-find__result.is-done .nx-radar i:nth-child(3) { background: #fff; box-shadow: 0 0 30px #fff; }
+/* Find Us map (it replaced the radar): the dotted world map that flies and zooms to the chosen country, or to the
+   countries that have the chosen service (nx.js findMap). Pins mark them; the scan beam turns while it searches. */
+.nx-find__result { position: relative; min-height: 440px; overflow: hidden; border-radius: 24px; color: #fff; isolation: isolate;
+  background: radial-gradient(circle at 50% 42%, rgba(200,16,46,.24), transparent 62%), #0e0f12; }
+.nx-findmap__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nx-findmap__svg circle { fill: rgba(255,255,255,.14); transition: fill .7s var(--nx-ease) var(--d, 0s); }
+.nx-findmap__svg circle.is-net { fill: rgba(200,16,46,.6); }
+.nx-findmap__svg circle.is-hit { fill: #ff2d4f; }
+.nx-findmap__sweep { position: absolute; left: 50%; top: 50%; z-index: 1; width: 170%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: conic-gradient(from 0deg, rgba(255,45,79,.3), transparent 16%); transform: translate(-50%, -50%); transition: opacity .45s; }
+.nx-find__result.is-searching .nx-findmap__sweep { opacity: 1; animation: nx-sweep 1.3s linear infinite; }
+@keyframes nx-sweep { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes nx-spin { to { transform: rotate(360deg); } }
+.nx-findmap__pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.nx-fpin { position: absolute; width: 0; height: 0; transition: opacity .45s var(--nx-ease), transform .6s var(--nx-ease); }
+.nx-fpin.is-new { opacity: 0; transform: translateY(-14px); }
+.nx-fpin__dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ff2d4f; box-shadow: 0 0 0 4px rgba(255,45,79,.25), 0 0 26px #ff2d4f; }
+.nx-fpin__dot::before, .nx-fpin__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid #ff2d4f; animation: nx-ping 2.2s ease-out infinite; }
+.nx-fpin__dot::after { animation-delay: 1.1s; }
+.nx-fpin__label { position: absolute; left: 0; bottom: 16px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 12px;
+  background: #fff; color: #0e0f12; font-weight: 700; font-size: 0.86rem !important; line-height: 1.2; white-space: nowrap; box-shadow: 0 14px 30px -12px rgba(0,0,0,.6); }
+.nx-fpin__label b { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--nx-red); color: #fff; font-size: 0.74rem; text-align: center; }
+.nx-fpin--sm .nx-fpin__dot { left: -6px; top: -6px; width: 12px; height: 12px; }
+.nx-fpin--sm .nx-fpin__label { padding: 5px 9px; font-size: 0.76rem !important; }
+.nx-findmap__hud { position: absolute; inset-inline: 0; bottom: 0; z-index: 3; display: grid; justify-items: start; gap: 6px; padding: 70px 26px 24px;
+  background: linear-gradient(to top, rgba(14,15,18,.96) 38%, rgba(14,15,18,0)); text-align: start; }
+.nx-findmap__hud .nx-mono { color: #ff8a98; }
+.nx-findmap__hud h3 { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.6rem) !important; font-weight: 700; line-height: 1.2; color: #fff; transition: opacity .3s; }
+.nx-find__result.is-searching .nx-findmap__hud h3 { opacity: .55; }
+.nx-findmap__hud [data-nx-find-go] { margin-top: 10px; }
+[dir="rtl"] .nx-findmap__hud .nx-mono { letter-spacing: 0; }
 
 /* ---------- 10 locations ---------- */
 .nx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
@@ -713,4 +733,87 @@ button.nx-video__play { border: 0; padding: 0; cursor: pointer; z-index: 2; }
   /* phones: the Verified stamp lands on the faded upload line, so it never covers the title */
   .nx-cert__stamp { top: 14px; padding: 8px 12px; font-size: 0.95rem !important; }
   .nx-cert__name { max-width: none; }
+}
+
+/* =========================================================
+   Inner pages built on this file (Contact Us): page head band (same look as the store's and the events page's).
+   ========================================================= */
+.nx [hidden] { display: none !important; }
+.nx-phead { padding: clamp(36px, 5.5vw, 70px) 0 clamp(40px, 5.5vw, 72px); color: #fff; text-align: start;
+  background: radial-gradient(ellipse 55% 90% at 0% 100%, rgba(153,0,0,.5), transparent 70%), radial-gradient(ellipse 40% 60% at 100% 0%, rgba(255,255,255,.06), transparent 70%), #0e0f12; }
+[dir="rtl"] .nx-phead { background: radial-gradient(ellipse 55% 90% at 100% 100%, rgba(153,0,0,.5), transparent 70%), radial-gradient(ellipse 40% 60% at 0% 0%, rgba(255,255,255,.06), transparent 70%), #0e0f12; }
+.nx-phead__crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.86rem !important; }
+.nx-phead__crumbs li { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.62); }
+.nx-phead__crumbs li + li::before { content: "/"; color: rgba(255,255,255,.3); }
+.nx-phead__crumbs a { color: rgba(255,255,255,.72); transition: color .2s; }
+.nx-phead__crumbs a:hover { color: #fff; }
+.nx-phead__crumbs [aria-current] { color: #fff; font-weight: 500; }
+.nx-phead__label { margin-top: clamp(26px, 4vw, 44px); color: #ff6b7d; }
+.nx-phead__title { margin-top: 14px; font-size: clamp(2.3rem, 1.2rem + 3.4vw, 4.6rem) !important; font-weight: 700; line-height: 1.03; letter-spacing: -0.035em; color: #fff; }
+.nx-phead__intro { margin-top: 18px; max-width: 60ch; font-size: clamp(1rem, .95rem + .3vw, 1.15rem) !important; line-height: 1.65; color: rgba(255,255,255,.72); }
+.nx-phead__stats { display: flex; flex-wrap: wrap; gap: 14px clamp(28px, 4vw, 56px); margin: clamp(26px, 3.5vw, 40px) 0 0; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.14); }
+.nx-phead__stats div { display: grid; gap: 6px; }
+.nx-phead__stats dt { font-family: var(--nx-mono); font-size: 0.72rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.nx-phead__stats dd { margin: 0; font-size: clamp(1.2rem, 1rem + .6vw, 1.6rem); font-weight: 700; color: #fff; }
+[dir="rtl"] .nx-phead__title, [dir="rtl"] .nx-phead__stats dt { letter-spacing: 0; }
+
+/* =========================================================
+   Contact form section (homepage + Contact Us): service desks beside the form. Sent by nx.js (contactForm).
+   ========================================================= */
+.nx-reach__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+.nx-reach .nx-head { margin-bottom: 28px; }
+.nx-desks { display: grid; gap: 10px; }
+.nx-desks li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; background: rgba(255,255,255,.04); transition: border-color .3s, background-color .3s; }
+.nx-desks li:hover { border-color: rgba(255,45,79,.5); background: rgba(255,255,255,.07); }
+.nx-desks__ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--nx-red); color: #fff; }
+.nx-desks__ic img { width: 24px; height: 24px; object-fit: contain; filter: brightness(0) invert(1); }
+.nx-desks__ic .nx-ic { width: 22px; height: 22px; }
+.nx-desks__txt { display: grid; gap: 2px; min-width: 0; }
+.nx-desks__txt b { font-weight: 600; color: #fff; }
+.nx-desks__txt a { overflow-wrap: anywhere; font-size: 0.92rem !important; color: rgba(255,255,255,.7); transition: color .2s; }
+.nx-desks__txt a:hover { color: #fff; }
+[dir="rtl"] .nx-desks__txt a { text-align: right; }
+.nx-reach__more { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-weight: 600; color: #fff; }
+.nx-reach__more:hover { color: #ff8a98; }
+.nx-reach__more .nx-arrow { width: 18px; height: 18px; transition: transform .45s var(--nx-ease); }
+.nx-reach__more:hover .nx-arrow { transform: translateX(5px); }
+[dir="rtl"] .nx-reach__more:hover .nx-arrow { transform: scaleX(-1) translateX(5px); }
+.nx-reach__card { --nx-ink: #0e0f12; --nx-text: #272a32; --nx-muted: #666; --nx-line: rgba(14,15,18,.1); --nx-line-2: rgba(14,15,18,.18);
+  position: relative; padding: clamp(22px, 3vw, 40px); border-radius: 26px; background: #fff; color: var(--nx-text); box-shadow: 0 40px 90px -50px rgba(0,0,0,.85); }
+.nx-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+.nx-field { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.nx-field--wide { grid-column: 1 / -1; }
+.nx-field__l { font-size: 0.86rem !important; font-weight: 600; color: var(--nx-ink); }
+.nx-field__l i { font-style: normal; color: var(--nx-red); }
+.nx-field__l em { margin-inline-start: 4px; font-size: 0.8rem; font-style: normal; font-weight: 400; color: var(--nx-muted); }
+.nx-field :is(input, select, textarea) { width: 100%; min-height: 52px; padding: 14px 16px; border: 1px solid var(--nx-line-2); border-radius: 14px; background: #f7f8fa;
+  font: inherit; font-size: 1rem !important; color: var(--nx-ink); transition: border-color .2s, box-shadow .2s, background-color .2s; }
+.nx-field textarea { min-height: 140px; line-height: 1.55; resize: vertical; }
+.nx-field select { appearance: none; -webkit-appearance: none; padding-inline-end: 44px;
+  background: #f7f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23990000' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center; }
+[dir="rtl"] .nx-field select { background-position: left 16px center; }
+.nx-field select:invalid { color: #8a8f99; }
+.nx-field ::placeholder { color: #9a9ea8; opacity: 1; }
+.nx-field :is(input, select, textarea):focus { outline: none; border-color: var(--nx-red); background-color: #fff; box-shadow: 0 0 0 3px rgba(153,0,0,.14); }
+.nx-field.is-invalid :is(input, select, textarea) { border-color: #c8102e; background-color: #fff7f8; }
+.nx-field__err { font-size: 0.82rem; font-weight: 500; color: #c8102e; }
+.nx-field__err:empty { display: none; }
+.nx-form__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
+.nx-form__status { font-size: 0.92rem !important; color: var(--nx-muted); }
+.nx-form__status.is-error { color: #c8102e; }
+.nx-form.is-sending [type="submit"] { opacity: .7; pointer-events: none; }
+.nx-form__done { display: grid; justify-items: start; gap: 12px; padding: 18px 4px; }
+.nx-form__done .nx-ic { width: 56px; height: 56px; color: var(--nx-red); }
+.nx-form__done h3 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem) !important; font-weight: 700; color: var(--nx-ink); }
+.nx-form__done p { max-width: 46ch; line-height: 1.6; color: var(--nx-muted); }
+.nx-form__done .nx-btn { margin-top: 8px; }
+@media (max-width: 991px) {
+  .nx-reach__grid { grid-template-columns: minmax(0, 1fr); }
+  .nx-find__result { min-height: 380px; }
+}
+@media (max-width: 575px) {
+  .nx-form__grid { grid-template-columns: minmax(0, 1fr); }
+  .nx-field--wide { grid-column: auto; }
+  .nx-find__result { min-height: 340px; }
+  .nx-findmap__hud { padding: 60px 18px 18px; }
 }

@@ -99,7 +99,7 @@
             @include('user.home.home.testing')
             @include('user.home.home.doc-validation')
             @include('user.home.home.find-us')
-            @include('user.home.home.locations')
+            @include('user.home.home.contact') {{-- the contact form; Our Locations moved to the Contact Us page --}}
             @include('user.home.home.join')
             @include('user.home.home.blogs')
         </div>

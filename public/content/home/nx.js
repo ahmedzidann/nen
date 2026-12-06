@@ -145,20 +145,27 @@
     });
   });
 
-  // Our Locations: dotted world map (the same SVG file the old section used as its background), redrawn in NEN colours:
-  // grey dots and the dashboard's countries (Countries list) in red. The active tab's Contact Us offices are pinned with
-  // tags (each tag takes the first free side, so they never cover each other) and linked to Cairo by routes. A pin and
-  // its office cards highlight each other; the tabs (Regional Offices / Authorized Offices / Representatives) swap them.
-  const MAP = (function map() {
-    const box = $("[data-nx-map]"); if (!box) return null;
-    const sec = box.closest("section") || root;
-    const svgs = $$("svg", box), dotsG = $("[data-nx-map-dots]", box), arcsG = $("[data-nx-map-arcs]", box), pinsOl = $("[data-nx-map-pins]", box);
-    // Linear fit of that map's projection, from landmarks (London, Dakar, Cape Agulhas, Horn of Africa, tip of India). SVG units.
-    const P = { c0: 36, lon0: -17.5, dLon: 3.44, r0: 9, lat0: 51.5, dLat: 2.9, step: 9.25, y0: 3.5 };
-    const proj = (lat, lon) => [(P.c0 + (lon - P.lon0) / P.dLon) * P.step, P.y0 + (P.r0 + (P.lat0 - lat) / P.dLat) * P.step];
-    const inv = (x, y) => [P.lat0 - ((y - P.y0) / P.step - P.r0) * P.dLat, P.lon0 + (x / P.step - P.c0) * P.dLon];
-    // Rough country areas [lat, lon, half-height°, half-width°] + ISO code, matched by name to the dashboard's country titles.
-    const GEO = [
+  // ---- the dotted world map, shared by Our Locations (Contact Us page) and the Find Us map (homepage) ----
+  // world-map-dots.json = the land dots as [x, y] centres in the map's 858×432 units (fetched once per page).
+  // Linear fit of that map's projection, from landmarks (London, Dakar, Cape Agulhas, Horn of Africa, tip of India). SVG units.
+  const P = { c0: 36, lon0: -17.5, dLon: 3.44, r0: 9, lat0: 51.5, dLat: 2.9, step: 9.25, y0: 3.5 };
+  const proj = (lat, lon) => [(P.c0 + (lon - P.lon0) / P.dLon) * P.step, P.y0 + (P.r0 + (P.lat0 - lat) / P.dLat) * P.step];
+  const inv = (x, y) => [P.lat0 - ((y - P.y0) / P.step - P.r0) * P.dLat, P.lon0 + (x / P.step - P.c0) * P.dLon];
+  const dotsCache = {};
+  const loadDots = (src) => (dotsCache[src] ||= fetch(src).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => { if (!d.length) throw new Error("no dots"); return d; }));
+  // the dots inside each area [lat, lon, half-height°, half-width°] (small countries: at least the nearest dot)
+  const dotsIn = (dots, areas) => {
+    const hit = new Set();
+    areas.forEach(([la, lo, ry, rx]) => {
+      let best = -1, bd = Infinity, any = false;
+      dots.forEach(([x, y], i) => { const [a, b] = inv(x, y), dd = ((b - lo) / rx) ** 2 + ((a - la) / ry) ** 2; if (dd <= 1) { hit.add(i); any = true; } if (dd < bd) { bd = dd; best = i; } });
+      if (!any) hit.add(best);
+    });
+    return hit;
+  };
+  // Rough country areas [lat, lon, half-height°, half-width°] + ISO code, matched by name to the dashboard's country titles.
+  const GEO = (function () {
+    return [
       [/egypt|مصر/, [26.8, 30, 4.6, 5], "EG"], [/^(usa|us|united states|america)|أمريكا/, [39, -98, 9, 25], "US"], [/^(sa|ksa)$|saudi|السعودية/, [24, 45, 6, 8], "SA"],
       [/emirates|^uae$|الإمارات/, [24, 54.3, 1.4, 2], "AE"], [/oman|عمان/, [21, 57, 3.5, 3], "OM"], [/uzbek|أوزبك/, [41.5, 64, 3, 7], "UZ"], [/kyrgyz|قيرغيز/, [41.3, 74.5, 1.8, 4.5], "KG"],
       [/turk|تركيا/, [39, 35, 2.8, 9], "TR"], [/german|ألمانيا/, [51, 10.3, 3.2, 3.5], "DE"], [/united kin|^uk$|britain|england|بريطانيا|المملكة المتحدة/, [54, -2.5, 4.5, 3.5], "GB"],
@@ -170,7 +177,17 @@
       [/pakistan|باكستان/, [30, 69.5, 5, 6], "PK"], [/india|الهند/, [22, 79, 8, 9], "IN"], [/france|فرنسا/, [46.6, 2.4, 3.5, 4], "FR"], [/ital|إيطاليا/, [42.8, 12.5, 4, 3], "IT"],
       [/china|الصين/, [35, 103, 10, 22], "CN"], [/canada|كندا/, [56, -100, 12, 35], "CA"], [/kenya|كينيا/, [0.5, 38, 4, 3], "KE"], [/nigeria|نيجيريا/, [9.5, 8, 4, 5], "NG"],
     ];
-    const geoOf = (name) => { const s = String(name || "").toLowerCase().replace(/^republic of |^the |^sultanate of /, "").trim(); const hit = s && GEO.find(([re]) => re.test(s)); return hit ? { area: hit[1], iso: hit[2] } : null; };
+  })();
+  const geoOf = (name) => { const s = String(name || "").toLowerCase().replace(/^republic of |^the |^sultanate of /, "").trim(); const hit = s && GEO.find(([re]) => re.test(s)); return hit ? { area: hit[1], iso: hit[2] } : null; };
+
+  // Our Locations (Contact Us page): the dotted world map, in NEN colours: grey dots and the dashboard's countries
+  // (Countries list) in red. The active tab's Contact Us offices are pinned with tags (each tag takes the first free
+  // side, so they never cover each other) and linked to Cairo by routes. A pin and its office cards highlight each
+  // other; the tabs (Regional Offices / Authorized Offices / Representatives) swap them.
+  const MAP = (function map() {
+    const box = $("[data-nx-map]"); if (!box) return null;
+    const sec = box.closest("section") || root;
+    const svgs = $$("svg", box), dotsG = $("[data-nx-map-dots]", box), arcsG = $("[data-nx-map-arcs]", box), pinsOl = $("[data-nx-map-pins]", box);
     // Cities found in the offices' addresses: [match, lat, lon, ISO, English, Arabic, capital?]. A city only counts when it is in
     // the office's own country (one dashboard office has another country's address). Capitals place offices with no address.
     const CITY = [
@@ -191,16 +208,10 @@
     const cairo = proj(30.04, 31.24);   // the dots ripple in from here
     const f = (n) => n.toFixed(1);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    // world-map-dots.json = the land dots of that map as [x, y] centres in its 858×432 units. The map used to be fetched
-    // from a third-party site (convenitconsultants.com/…/Map.svg); that domain expired, so its dots now live here.
-    const ready = fetch(box.dataset.src).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((dots) => {
-      if (!dots.length) throw new Error("no dots");
-      const net = new Set();
-      NET.forEach(([la, lo, ry, rx]) => {
-        let best = -1, bd = Infinity, hit = false;
-        dots.forEach(([x, y], i) => { const [a, b] = inv(x, y), dd = ((b - lo) / rx) ** 2 + ((a - la) / ry) ** 2; if (dd <= 1) { net.add(i); hit = true; } if (dd < bd) { bd = dd; best = i; } });
-        if (!hit) net.add(best);   // small countries: at least the nearest dot
-      });
+    // world-map-dots.json: the map used to be fetched from a third-party site (convenitconsultants.com/…/Map.svg);
+    // that domain expired, so its dots now live in our files.
+    const ready = loadDots(box.dataset.src).then((dots) => {
+      const net = dotsIn(dots, NET);
       dotsG.innerHTML = dots.map(([x, y], i) => `<circle cx="${f(x)}" cy="${f(y)}" r="3.3"${net.has(i) ? ' class="is-net"' : ""} style="--d:${((Math.hypot(x - cairo[0], y - cairo[1]) / 858) * 1.9).toFixed(2)}s"/>`).join("");
       box.classList.add("is-loaded");
     }).catch(() => box.classList.add("is-nomap"));
@@ -315,26 +326,145 @@
   })();
 
   // Find Us: pick a country -> every service card shows how many of that service are there (counted from the
-  // dashboard's active Find Us entries); pick a service -> link to that service's list page
+  // dashboard's active Find Us entries); pick a service -> link to that service's list page.
+  // The panel beside them is the dotted world map: it opens on the whole world, flies to the NEN network when it comes
+  // into view, then flies and zooms to the chosen country, or to the countries that have the chosen service (pulling
+  // back mid-flight on long jumps). While it flies the scan beam turns; on arrival the countries' dots light up red
+  // from their centre and pins drop with the counts.
   (function find() {
     const sec = $("#stats-section"), D = data("nx-find-data"); if (!sec || !D || !D.names) return;
     const res = $("[data-nx-find-result]", sec), sel = $("[data-nx-find-country]", sec), types = $$("[data-nx-find-type]", sec);
-    const title = $("[data-nx-find-title]", res), msg = $("[data-nx-find-msg]", res), go = $("[data-nx-find-go]", res);
+    const title = $("[data-nx-find-title]", res), whereEl = $("[data-nx-find-where]", res), go = $("[data-nx-find-go]", res);
+    const svg = $(".nx-findmap__svg", res), dotsG = $("[data-nx-findmap-dots]", res), pinsOl = $("[data-nx-findmap-pins]", res);
     const L = D.labels || {};
+    const fill = (s, m) => Object.keys(m).reduce((a, k) => a.split(":" + k).join(m[k]), s || "");
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const counts = () => (sel && sel.value ? D.counts[sel.value] || D.names.map(() => 0) : D.totals);
-    const where = () => (sel && sel.value ? (L.in || "in") + " " + sel.value : L.network || "across the NEN network");
-    let type = null, t0;
-    const result = () => {
-      clearTimeout(t0);
-      if (type === null) { res.classList.remove("is-searching", "is-done"); title.textContent = (sel && sel.value) || L.all || "Across the NEN network"; msg.textContent = L.pick || "Pick a service to view the list."; if (go) go.hidden = true; return; }
-      const n = counts()[type];
-      res.classList.add("is-searching"); res.classList.remove("is-done"); title.textContent = ""; msg.textContent = L.searching || "Searching the NEN network…"; if (go) go.hidden = true;
-      t0 = setTimeout(() => {
-        res.classList.remove("is-searching"); res.classList.add("is-done");
-        title.textContent = `${n} ${D.names[type]} ${where()}`; msg.textContent = "";
-        if (go) { go.href = D.urls[type]; go.hidden = false; }
-      }, reduce ? 0 : 900);
+    const NAMES = Object.keys(D.counts || {});
+    const GEOS = new Map(NAMES.map((c) => [c, geoOf(c)]).filter(([, g]) => g));
+    let type = null;
+
+    // ---- views: [x, y, w, h] in map units, always in the panel's proportions ----
+    let dots = null, view = null, raf = 0, pins = [], state = null;
+    const ratio = () => { const r = res.getBoundingClientRect(); return r.width ? r.height / r.width : 0.85; };
+    const areaBox = (areas) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      areas.forEach(([la, lo, ry, rx]) => [[la + ry, lo - rx], [la - ry, lo + rx]].forEach(([a, b]) => {
+        const [x, y] = proj(a, b); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }));
+      return [x0, y0, x1 - x0, y1 - y0];
     };
+    // a view around a box (padded, at least minW wide); the target sits a little high, clear of the text at the bottom
+    const frame = ([x, y, w, h], pad, minW) => {
+      const k = ratio(), vw = Math.max(w * pad, (h * pad) / k, minW), vh = vw * k;
+      return [x + w / 2 - vw / 2, y + h / 2 - vh / 2 + vh * 0.1, vw, vh];
+    };
+    const WORLD = () => frame([0, 0, 858, 432], 1, 858);
+    const NETWORK = () => (GEOS.size ? frame(areaBox([...GEOS.values()].map((g) => g.area)), 1.12, 300) : WORLD());
+    const setView = (v) => { svg.setAttribute("viewBox", v.map((n) => n.toFixed(1)).join(" ")); placePins(); };
+
+    // ---- flight: the centre glides, the size changes geometrically (an even zoom), with a pull-back on long jumps ----
+    const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+    const flyTo = (to, done) => {
+      cancelAnimationFrame(raf);
+      if (!view || reduce) { view = to; setView(view); if (done) done(); return; }
+      const from = view.slice(), c0 = [from[0] + from[2] / 2, from[1] + from[3] / 2], c1 = [to[0] + to[2] / 2, to[1] + to[3] / 2];
+      const dist = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]);
+      const bump = Math.min(0.8, dist / Math.max(from[2], to[2]));
+      const zoom = Math.abs(Math.log(to[2] / from[2]));
+      const dur = Math.min(2600, 900 + dist * 1.6 + zoom * 420), t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = ease(p), pull = 1 + bump * Math.sin(Math.PI * p);
+        const w = from[2] * Math.pow(to[2] / from[2], e) * pull, h = from[3] * Math.pow(to[3] / from[3], e) * pull;
+        const cx = c0[0] + (c1[0] - c0[0]) * e, cy = c0[1] + (c1[1] - c0[1]) * e;
+        view = [cx - w / 2, cy - h / 2, w, h]; setView(view);
+        if (p < 1) raf = requestAnimationFrame(step); else { view = to; setView(view); if (done) done(); }
+      };
+      raf = requestAnimationFrame(step);
+    };
+
+    // ---- dots and pins ----
+    const paint = (hit, centre) => {
+      if (!dots) return;
+      const cs = dotsG.children;
+      for (let i = 0; i < cs.length; i++) {
+        const on = hit.has(i);
+        cs[i].style.setProperty("--d", on && centre ? (Math.hypot(dots[i][0] - centre[0], dots[i][1] - centre[1]) / 160).toFixed(2) + "s" : "0s");
+        cs[i].classList.toggle("is-hit", on);
+      }
+    };
+    function placePins() {
+      if (!view) return;
+      $$(".nx-fpin", pinsOl).forEach((el, i) => {
+        const p = pins[i]; if (!p) return;
+        el.style.left = ((p.pt[0] - view[0]) / view[2]) * 100 + "%";
+        el.style.top = ((p.pt[1] - view[1]) / view[3]) * 100 + "%";
+      });
+    }
+    const dropPins = (list) => {
+      pins = list;
+      const sm = list.length > 3 ? " nx-fpin--sm" : "";
+      pinsOl.innerHTML = list.map((p, i) => `<li class="nx-fpin is-new${sm}" style="transition-delay:${(i * 0.08).toFixed(2)}s"><i class="nx-fpin__dot"></i><span class="nx-fpin__label">${esc(p.name)}${p.n === null ? "" : `<b>${p.n}</b>`}</span></li>`).join("");
+      placePins();
+      requestAnimationFrame(() => requestAnimationFrame(() => $$(".nx-fpin", pinsOl).forEach((el) => el.classList.remove("is-new"))));
+    };
+
+    // ---- what to show: a country, the countries that have the service, or the whole network ----
+    const target = () => {
+      const country = sel && sel.value ? sel.value : "";
+      const list = country ? [country] : type !== null ? NAMES.filter((c) => (D.counts[c] || [])[type] > 0) : [];
+      const areas = list.map((c) => GEOS.get(c)).filter(Boolean).map((g) => g.area);
+      const to = areas.length ? frame(areaBox(areas), areas.length > 1 ? 1.35 : 3, areas.length > 1 ? 250 : 215) : NETWORK();
+      return { country, list, areas, to };
+    };
+    const hud = (t) => {
+      whereEl.textContent = t.country || L.netName || "NEN network";
+      go.hidden = true;
+      if (type !== null) {
+        const n = counts()[type];
+        title.textContent = n > 0 ? `${D.names[type]}: ${n}` : fill(L.none, { service: D.names[type] });
+        if (n > 0) { go.href = D.urls[type]; go.hidden = false; }
+      } else if (t.country) {
+        const sum = (D.counts[t.country] || []).reduce((a, b) => a + b, 0);
+        title.textContent = fill(sum === 1 ? L.listed1 || L.listed : L.listed, { n: sum });
+      } else {
+        title.textContent = fill(L.countries, { n: NAMES.length });
+      }
+    };
+    const update = () => {
+      const t = (state = target());
+      res.classList.add("is-searching");
+      whereEl.textContent = t.country || L.netName || "NEN network";
+      title.textContent = L.searching || "Searching the NEN network…"; go.hidden = true;
+      pinsOl.innerHTML = ""; pins = []; paint(new Set(), null);
+      flyTo(t.to, () => {
+        if (state !== t) return;   // a newer choice took over
+        res.classList.remove("is-searching");
+        paint(t.areas.length && dots ? dotsIn(dots, t.areas) : new Set(), [t.to[0] + t.to[2] / 2, t.to[1] + t.to[3] / 2]);
+        dropPins(t.list.filter((c) => GEOS.has(c)).map((c) => {
+          const a = GEOS.get(c).area;
+          return { name: c, pt: proj(a[0], a[1]), n: type !== null ? (D.counts[c] || [])[type] || 0 : null };
+        }));
+        hud(t);
+      });
+    };
+
+    // the map: whole world first, then the network when it comes into view
+    view = WORLD(); setView(view);
+    loadDots(res.dataset.src).then((d) => {
+      dots = d;
+      const net = dotsIn(d, [...GEOS.values()].map((g) => g.area));
+      dotsG.innerHTML = d.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.3"${net.has(i) ? ' class="is-net"' : ""}/>`).join("");
+    }).catch(() => res.classList.add("is-nomap"));
+    let seen = false;
+    new IntersectionObserver(([en], ob) => {
+      if (!en.isIntersecting || seen) return;
+      seen = true; ob.disconnect();
+      if (!state) { state = target(); flyTo(state.to); }
+    }, { threshold: 0.35 }).observe(res);
+    let rz = 0;
+    window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!state) return; cancelAnimationFrame(raf); state.to = target().to; view = state.to; setView(view); }, 150); });
+
     if (sel) sel.addEventListener("change", () => {
       const next = counts();
       types.forEach((b, i) => {
@@ -342,10 +472,57 @@
         el.dataset.nxCount = to; if (el.__nxTween) el.__nxTween.kill();
         if (hasGSAP && !reduce && from !== to) { const o = { v: from }; el.__nxTween = gsap.to(o, { v: to, duration: 0.8, ease: "power2.out", onUpdate: () => (el.textContent = Math.round(o.v)) }); } else el.textContent = to;
       });
-      result();
+      update();
     });
-    types.forEach((b, i) => b.addEventListener("click", () => { type = i; types.forEach((x) => x.setAttribute("aria-checked", String(x === b))); result(); }));
+    types.forEach((b, i) => b.addEventListener("click", () => { type = i; types.forEach((x) => x.setAttribute("aria-checked", String(x === b))); update(); }));
   })();
+
+  // Contact form (homepage + Contact Us): sends to ContactController@store (JSON) and shows field errors inline and a
+  // thank-you panel, in the page's language (labels from data-labels).
+  $$("[data-nx-form]").forEach((form) => {
+    let L = {}; try { L = JSON.parse(form.dataset.labels || "{}"); } catch (e) { /* defaults below */ }
+    const card = form.parentElement, done = $("[data-nx-form-done]", card), status = $("[data-nx-form-status]", form);
+    const btn = $('[type="submit"]', form), fields = $$("input:not([type=hidden]), select, textarea", form);
+    const setErr = (name, msg) => {
+      const el = form.elements[name], box = el && el.closest(".nx-field"), out = $(`[data-nx-err="${name}"]`, form);
+      if (box) box.classList.toggle("is-invalid", !!msg);
+      if (el) { if (msg) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid"); }
+      if (out) out.textContent = msg || "";
+    };
+    const say = (msg, bad) => { status.textContent = msg || ""; status.classList.toggle("is-error", !!bad); };
+    const check = (el) => {
+      const v = el.validity;
+      if (v.valid) return "";
+      if (v.valueMissing) return el.tagName === "SELECT" ? L.choose : L.required;
+      if (v.typeMismatch && el.type === "email") return L.email;
+      if (el.name === "phone") return L.phone;
+      return L.check;
+    };
+    fields.forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { if (el.closest(".is-invalid")) setErr(el.name, check(el)); }));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      fields.forEach((el) => setErr(el.name, ""));
+      const bad = fields.filter((el) => !el.checkValidity());
+      if (bad.length) { bad.forEach((el) => setErr(el.name, check(el))); bad[0].focus(); say(L.fix, true); return; }
+      form.classList.add("is-sending"); btn.disabled = true; say(L.sending);
+      try {
+        const r = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" } });
+        if (r.ok) {
+          form.reset(); say("");
+          form.hidden = true; done.hidden = false; done.focus();
+          if (hasGSAP && !reduce) gsap.fromTo(done.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.07, ease: "power3.out" });
+        } else if (r.status === 422) {
+          const j = await r.json().catch(() => ({}));
+          Object.keys(j.errors || {}).forEach((k) => setErr(k, k === "phone" ? L.phone : k === "email" ? L.email : L.check));
+          const first = Object.keys(j.errors || {})[0]; if (first && form.elements[first]) form.elements[first].focus();
+          say(L.fix, true);
+        } else throw new Error(r.status);
+      } catch (err) { say(L.error, true); }
+      finally { form.classList.remove("is-sending"); btn.disabled = false; }
+    });
+    const again = $("[data-nx-form-again]", card);
+    if (again) again.addEventListener("click", () => { done.hidden = true; form.hidden = false; (form.elements.department || fields[0]).focus(); });
+  });
 
   // Hero slider. Autoplay: when the active tab's progress bar (a CSS animation) finishes, the next slide shows,
   // so hovering (paused bar) and reduced motion (no animation) stop it for free.

@@ -14,6 +14,10 @@
         <img src="{{ asset('content/images/small_icon/headphon_icon.svg') }}" alt="" />
         <span>{{ $muT('Contact us', 'اتصل بنا') }}</span>
     </a>
+    <a href="{{ route('events.index') }}" class="mobile_utility__link">
+        <img src="{{ asset('content/images/small_icon/calendar_icon.svg') }}" alt="" />
+        <span>{{ $muT('Events', 'الفعاليات') }}</span>
+    </a>
     <a href="#" class="mobile_utility__link">
         <img src="{{ asset('content/images/small_icon/wallet_icon.svg') }}" alt="" />
         <span>{{ $muT('E-wallet', 'المحفظة الإلكترونية') }}</span>

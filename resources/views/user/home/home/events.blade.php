@@ -24,7 +24,7 @@
     <div class="container">
         @include('user.home.home._head', [
             'n' => ++$nxSec->n,
-            'title' => $t('Events', 'الفعاليات'),
+            'title' => $t('Upcoming Events', 'الفعاليات القادمة'),
             'intro' => $t('Discover unique educational journeys with us: exhibitions, conferences, workshops and webinars across our network. Hover an event on the calendar for a quick look, or select it to bring up its card.', 'اكتشف معنا رحلات تعليمية مميزة: معارض ومؤتمرات وورش عمل وندوات عبر الإنترنت في مختلف دول شبكتنا. مرّر المؤشر على أي فعالية في التقويم لمعاينتها سريعًا، أو اخترها لعرض بطاقتها.'),
         ])
 

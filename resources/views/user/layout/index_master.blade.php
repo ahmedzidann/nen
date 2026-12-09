@@ -33,30 +33,7 @@
 
 <body>
 
-    <!-- Start Loader -->
-    <div class="loader-wrapper">
-        <div class="loading">
-            <svg width="64px" height="48px">
-                <polyline points="0.157 23.954, 14 23.954, 21.843 48, 43 0, 50 24, 64 24" id="back"></polyline>
-                <polyline points="0.157 23.954, 14 23.954, 21.843 48, 43 0, 50 24, 64 24" id="front"></polyline>
-            </svg>
-        </div>
-    </div>
-    <!-- End Loader -->
-    <script>
-        window.addEventListener('load', function () {
-            var loader = document.querySelector('.loader-wrapper');
-            if (loader) {
-                loader.style.transition = 'opacity 0.4s';
-                loader.style.opacity = '0';
-                setTimeout(function () { loader.remove(); }, 400);
-            }
-        });
-        setTimeout(function () {
-            var loader = document.querySelector('.loader-wrapper');
-            if (loader) { loader.remove(); }
-        }, 5000);
-    </script>
+    @include('user.layout.includes.loader')
 
       @php
 use App\Models\Makeme;

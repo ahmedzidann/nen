@@ -19,24 +19,45 @@
 .nxs-bar { --nx-bg: rgba(255,255,255,.94); position: sticky; top: 0; z-index: 1030; overflow: visible; text-align: start;
   background: rgba(255,255,255,.94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
   border-bottom: 1px solid var(--nx-line); box-shadow: 0 10px 30px -24px rgba(14,15,18,.5); }
-.nxs-bar__in { display: flex; align-items: center; gap: 22px; min-height: 70px; }
+.nxs-bar__in { position: relative; display: flex; align-items: center; gap: 22px; min-height: 70px; }
 .nxs-bar__brand { display: inline-flex; align-items: center; gap: 12px; flex: none; color: var(--nx-ink); }
 .nxs-bar__logo { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--nx-red); color: #fff; box-shadow: 0 10px 24px -12px rgba(153,0,0,.8); }
 .nxs-bar__logo .nx-ic { width: 22px; height: 22px; }
 .nxs-bar__name { display: grid; line-height: 1.15; }
 .nxs-bar__name b { font-size: 1.02rem !important; font-weight: 700; }
 .nxs-bar__name .nx-mono { font-size: 0.64rem !important; color: var(--nx-muted); }
-.nxs-bar__nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-block: 4px;
+.nxs-bar__nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; padding-block: 4px;
   border-inline-start: 1px solid var(--nx-line); padding-inline-start: 18px; }
-.nxs-bar__nav::-webkit-scrollbar { display: none; }
-/* links that do not fit scroll sideways: fade the far edge so it reads as scrollable */
-@media (max-width: 991px) {
-  .nxs-bar__nav { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); padding-inline-end: 24px; }
-  [dir="rtl"] .nxs-bar__nav { -webkit-mask-image: linear-gradient(270deg, #000 80%, transparent); mask-image: linear-gradient(270deg, #000 80%, transparent); }
-}
-.nxs-bar__nav a { flex: none; padding: 9px 15px; border-radius: 999px; font-weight: 600; font-size: 0.92rem !important; color: var(--nx-muted); white-space: nowrap; transition: color .25s, background-color .25s; }
-.nxs-bar__nav a:hover { color: var(--nx-red); background: #fbe9ec; }
-.nxs-bar__nav a[aria-current] { background: var(--nx-ink); color: #fff; }
+.nxs-bar__nav > a, .nxs-dd__btn { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 999px; font-weight: 600; font-size: 0.92rem !important;
+  color: var(--nx-muted); white-space: nowrap; transition: color .25s, background-color .25s; }
+.nxs-bar__nav > a:hover, .nxs-dd__btn:hover, .nxs-dd.is-open .nxs-dd__btn { color: var(--nx-red); background: #fbe9ec; }
+.nxs-bar__nav > a[aria-current], .nxs-dd__btn.is-current { background: var(--nx-ink); color: #fff; }
+
+/* Categories dropdown: under its button on wider screens, across the bar on phones (where .nxs-dd is static and the
+   menu is placed against .nxs-bar__in) */
+.nxs-dd { position: relative; flex: none; }
+.nxs-dd__btn { cursor: pointer; }
+.nxs-dd__btn .nx-ic { width: 17px; height: 17px; }
+.nxs-dd__chev { transition: transform .3s var(--nx-ease); }
+.nxs-dd.is-open .nxs-dd__chev { transform: rotate(180deg); }
+.nxs-dd__menu { position: absolute; z-index: 5; top: calc(100% + 12px); inset-inline-start: 0; width: max-content; min-width: 260px; max-width: min(360px, calc(100vw - 24px));
+  padding: 8px; border: 1px solid var(--nx-line); border-radius: 18px; background: #fff; box-shadow: 0 34px 70px -34px rgba(14,15,18,.5), 0 2px 6px rgba(14,15,18,.04);
+  opacity: 0; transform: translateY(-6px); transition: opacity .2s ease, transform .25s var(--nx-ease); }
+.nxs-dd.is-open .nxs-dd__menu { opacity: 1; transform: none; }
+.nxs-dd__label { padding: 8px 12px 6px; font-size: 0.66rem !important; color: var(--nx-muted); }
+.nxs-dd__list { display: grid; gap: 2px; max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+.nxs-dd__list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 12px; border-radius: 12px; font-weight: 600; font-size: 0.95rem !important;
+  color: var(--nx-ink); transition: background-color .2s, color .2s; }
+.nxs-dd__list a span { overflow-wrap: anywhere; }
+.nxs-dd__go { flex: none; width: 17px; height: 17px; color: var(--nx-red); opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .3s var(--nx-ease); }
+[dir="rtl"] .nxs-dd__go { transform: scaleX(-1) translateX(-4px); }
+.nxs-dd__list a:hover, .nxs-dd__list a:focus-visible { background: #fbe9ec; color: var(--nx-red); }
+.nxs-dd__list a:hover .nxs-dd__go, .nxs-dd__list a:focus-visible .nxs-dd__go { opacity: 1; transform: none; }
+[dir="rtl"] .nxs-dd__list a:hover .nxs-dd__go, [dir="rtl"] .nxs-dd__list a:focus-visible .nxs-dd__go { transform: scaleX(-1); }
+.nxs-dd__list a[aria-current] { background: var(--nx-ink); color: #fff; }
+.nxs-dd__list a[aria-current] .nxs-dd__go { opacity: 1; transform: none; color: #fff; }
+[dir="rtl"] .nxs-dd__list a[aria-current] .nxs-dd__go { transform: scaleX(-1); }
+.nxs-dd__all { display: none; }
 .nxs-cartbtn { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding-inline: 18px 7px; border-radius: 999px;
   background: var(--nx-red) !important; color: #fff !important; font-weight: 600; box-shadow: 0 14px 30px -16px rgba(153,0,0,.9); transition: background-color .3s, transform .3s var(--nx-ease); }
 .nxs-cartbtn:hover { background: var(--nx-red-2) !important; transform: translateY(-2px); }
@@ -458,7 +479,12 @@ a.nxs-pages__n:hover, a.nxs-pages__arrow:hover { border-color: var(--nx-red); co
   .nxs-bar__in { min-height: 60px; gap: 10px; }
   .nxs-bar__logo { width: 38px; height: 38px; border-radius: 12px; }
   .nxs-bar__nav { padding-inline-start: 10px; }
-  .nxs-bar__nav a { padding: 8px 12px; font-size: 0.88rem !important; }
+  .nxs-bar__nav > a { display: none; }
+  .nxs-dd__btn { padding: 8px 12px; font-size: 0.9rem !important; }
+  .nxs-dd { position: static; }
+  .nxs-dd__menu { inset-inline: calc(var(--bs-gutter-x, 1.5rem) * .5); top: calc(100% + 8px); width: auto; min-width: 0; max-width: none; }
+  .nxs-dd__all { display: block; }
+  .nxs-dd__all + li { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--nx-line); }
   .nxs-cartbtn { height: 44px; padding-inline: 12px 6px; gap: 6px; }
   .nxs-cartbtn__label { display: none; }
   .nxs-count { min-width: 30px; height: 30px; }

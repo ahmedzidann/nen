@@ -1,6 +1,7 @@
 {{-- Store icons (24x24 line icons, same style as the homepage's). Use: <svg class="nx-ic"><use href="#nxs-i-bag"/></svg> --}}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="nxs-i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="nxs-i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="nxs-i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
     <symbol id="nxs-i-bag-plus" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M12 11.5v5M9.5 14h5"/></symbol>
     <symbol id="nxs-i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>

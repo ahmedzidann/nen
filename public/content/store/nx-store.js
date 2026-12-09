@@ -1,5 +1,5 @@
 /* =========================================================
-   NEN Store (redesign): cart drawer, quick view, product gallery, category tabs, filters, cart page and checkout.
+   NEN Store (redesign): cart drawer, quick view, product gallery, category tabs, the store bar's Categories dropdown, filters, cart page and checkout.
    Loaded by resources/views/store/layout.blade.php after content/home/nx.js (motion) and the site's Bootstrap bundle
    (offcanvas / modal). Strings, URLs and the page language come from #nxs-data (written by the layout).
    The cart stays in localStorage "cart" as [{id, name, price, image, quantity}] (the old store's format, so carts
@@ -179,6 +179,44 @@
         else if (e.key === "Home" || e.key === "End") { e.preventDefault(); show(tabs[e.key === "Home" ? 0 : tabs.length - 1], true); }
       });
     });
+  });
+
+  /* ---------------- store bar: Categories dropdown ----------------
+     The button opens / closes the menu; Down arrow on the button opens it and focuses the current (or first) entry,
+     Up / Down / Home / End move between entries, Escape closes it and returns focus to the button. A click or focus
+     outside closes it. */
+  $$("[data-nxs-dd]").forEach((dd) => {
+    const btn = $("[data-nxs-dd-btn]", dd), menu = $("[data-nxs-dd-menu]", dd);
+    if (!btn || !menu) return;
+    const links = () => $$("a", menu).filter((a) => a.offsetParent !== null);
+    const isOpen = () => btn.getAttribute("aria-expanded") === "true";
+    let timer;
+    const open = (focusEntry) => {
+      clearTimeout(timer);
+      menu.hidden = false;
+      void menu.offsetWidth;   // let the menu render closed first, so it animates open
+      dd.classList.add("is-open");
+      btn.setAttribute("aria-expanded", "true");
+      if (focusEntry) { const l = links(), cur = l.find((a) => a.hasAttribute("aria-current")) || l[0]; if (cur) cur.focus(); }
+    };
+    const close = (focusBtn) => {
+      if (!isOpen()) return;
+      dd.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+      timer = setTimeout(() => { menu.hidden = true; }, 220);
+      if (focusBtn) btn.focus();
+    };
+    btn.addEventListener("click", () => (isOpen() ? close() : open()));
+    btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); open(true); } });
+    menu.addEventListener("keydown", (e) => {
+      const l = links(), i = l.indexOf(document.activeElement), n = l.length;
+      if (!n) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); l[(i + (e.key === "ArrowDown" ? 1 : -1) + n) % n].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); l[e.key === "Home" ? 0 : n - 1].focus(); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) close(dd.contains(document.activeElement)); });
+    document.addEventListener("click", (e) => { if (!dd.contains(e.target)) close(); });
+    dd.addEventListener("focusout", (e) => { if (e.relatedTarget && !dd.contains(e.relatedTarget)) close(); });
   });
 
   /* ---------------- products list: filters fold on small screens, sort submits the filter form ---------------- */
